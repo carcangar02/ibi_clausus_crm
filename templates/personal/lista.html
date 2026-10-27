@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Músicos y Plantilla — IBI CLAUSUS CRM{% endblock %}
+{% block header_title %}Plantilla de Músicos{% endblock %}
+{% block header_subtitle %}Directorio de instrumentistas, asistencias y saldos pendientes de liquidación{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'personal:crear' %}" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-md shadow-brand-600/20 transition-all">
+    <i class="fa-solid fa-user-plus text-xs"></i>
+    <span>Nuevo Músico</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Buscador y Filtro por Cuerda -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <form method="GET" class="flex-1 flex items-center gap-2 max-w-md">
+            <div class="relative flex-1">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" name="q" value="{{ busqueda }}" placeholder="Buscar por nombre, apellidos o instrumento..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs focus:bg-white focus:ring-1 focus:ring-brand-500 outline-none">
+            </div>
+            <button type="submit" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs transition-all">
+                Buscar
+            </button>
+        </form>
+
+        <div class="flex items-center gap-1.5 flex-wrap text-xs">
+            <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Familia:</span>
+            <a href="?familia=todas" class="px-2.5 py-1 rounded-lg font-semibold {% if familia_actual == 'todas' %}bg-brand-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">Todas</a>
+            <a href="?familia=maderas" class="px-2.5 py-1 rounded-lg font-semibold {% if familia_actual == 'maderas' %}bg-brand-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">Maderas</a>
+            <a href="?familia=metales" class="px-2.5 py-1 rounded-lg font-semibold {% if familia_actual == 'metales' %}bg-brand-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">Metales</a>
+            <a href="?familia=percusion" class="px-2.5 py-1 rounded-lg font-semibold {% if familia_actual == 'percusion' %}bg-brand-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">Percusión</a>
+        </div>
+    </div>
+
+    <!-- Tabla de Músicos -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+                <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
+                    <tr>
+                        <th class="py-3.5 px-6">Músico</th>
+                        <th class="py-3.5 px-4">Instrumento Principal</th>
+                        <th class="py-3.5 px-4 text-center">Nivel</th>
+                        <th class="py-3.5 px-4 text-center">Compromiso</th>
+                        <th class="py-3.5 px-4 text-center">Asistencias</th>
+                        <th class="py-3.5 px-4">Saldo Pendiente</th>
+                        <th class="py-3.5 px-6 text-right">Liquidación</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for m in musicos %}
+                    <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="py-4 px-6">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 font-bold text-slate-600 flex items-center justify-center text-xs shrink-0">
+                                    {{ m.nombre|slice:":1" }}{{ m.apellidos|slice:":1" }}
+                                </div>
+                                <div>
+                                    <p class="font-bold text-slate-900 text-sm">{{ m.nombre_completo }}</p>
+                                    <p class="text-[11px] text-slate-400">{{ m.telefono|default:"Sin teléfono" }}</p>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td class="py-4 px-4">
+                            <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                                <span class="w-2 h-2 rounded-full {% if m.instrumento_principal.es_percusion %}bg-rose-500{% else %}bg-sky-500{% endif %}"></span>
+                                {{ m.instrumento_principal.nombre }}
+                            </span>
+                        </td>
+
+                        <td class="py-4 px-4 text-center">
+                            {% if m.es_superior %}
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">SUPERIOR</span>
+                            {% else %}
+                            <span class="text-slate-400">Estándar</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="py-4 px-4 text-center">
+                            <span class="inline-flex items-center gap-1 font-bold text-slate-700">
+                                <i class="fa-solid fa-star text-amber-400 text-[10px]"></i>
+                                {{ m.rendimiento }}/10
+                            </span>
+                        </td>
+
+                        <td class="py-4 px-4 text-center">
+                            <span class="font-extrabold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">
+                                {{ m.total_asistencias }} bolos
+                            </span>
+                        </td>
+
+                        <td class="py-4 px-4">
+                            {% with balance=m.balance_total_pendiente %}
+                            {% if balance > 0 %}
+                            <span class="font-extrabold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-1 rounded-md">
+                                {{ balance|floatformat:2 }} €
+                            </span>
+                            {% else %}
+                            <span class="text-slate-400">0.00 € (Al día)</span>
+                            {% endif %}
+                            {% endwith %}
+                        </td>
+
+                        <td class="py-4 px-6 text-right">
+                            {% if m.balance_total_pendiente > 0 %}
+                            <form action="{% url 'personal:liquidar' m.id %}" method="POST" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" onclick="return confirm('¿Confirmas que has entregado el dinero a {{ m.nombre_completo }} y deseas liquidar su saldo?')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition-all">
+                                    Liquidar Saldos &rarr;
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="text-[11px] text-emerald-600 font-semibold">✓ Liquidado</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400">
+                            No se han encontrado músicos registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

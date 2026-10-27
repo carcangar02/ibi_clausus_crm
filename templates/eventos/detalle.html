@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ evento.nombre }} — IBI CLAUSUS CRM{% endblock %}
+{% block header_title %}{{ evento.nombre }}{% endblock %}
+{% block header_subtitle %}Ficha operativa de la actuación, asistencias, transporte y tesorería{% endblock %}
+
+{% block header_actions %}
+<div class="flex items-center gap-2">
+    <a href="{% url 'documentos:pdf_convocatoria' evento.id %}" target="_blank" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition-all">
+        <i class="fa-regular fa-file-pdf text-rose-500"></i>
+        <span>PDF Convocatoria</span>
+    </a>
+    <a href="{% url 'documentos:pdf_memoria_evento' evento.id %}" target="_blank" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition-all">
+        <i class="fa-solid fa-chart-pie text-emerald-600"></i>
+        <span>PDF Memoria</span>
+    </a>
+    {% if evento.estado == 'planificado' %}
+    <form action="{% url 'eventos:finalizar' evento.id %}" method="POST" class="inline">
+        {% csrf_token %}
+        <button type="submit" onclick="return confirm('¿Seguro que deseas marcar este evento como finalizado?')" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-md shadow-emerald-600/20 transition-all">
+            <i class="fa-solid fa-flag-checkered"></i>
+            <span>Finalizar Bolo</span>
+        </button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- Ficha Resumen Superior -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <!-- Info Principal (3 columnas) -->
+        <div class="lg:col-span-3 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider {% if evento.estado == 'planificado' %}bg-sky-50 text-sky-700 border border-sky-200{% else %}bg-emerald-50 text-emerald-700 border border-emerald-200{% endif %}">
+                        {{ evento.get_estado_display }}
+                    </span>
+                    <h3 class="text-lg font-bold text-slate-900">{{ evento.nombre }}</h3>
+                </div>
+                <div class="text-xs text-slate-500">
+                    <span class="font-bold text-slate-700">Entidad:</span> {{ evento.cliente.nombre }} ({{ evento.cliente.get_tipo_display }})
+                </div>
+            </div>
+
+            <!-- Datos Horarios y Logística -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 block font-semibold text-[10px] uppercase">Fecha</span>
+                    <p class="font-bold text-slate-900 text-sm mt-0.5">{{ evento.fecha|date:"d/m/Y" }}</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 block font-semibold text-[10px] uppercase">Horarios</span>
+                    <p class="font-bold text-slate-900 text-sm mt-0.5">
+                        Citación: {{ evento.hora_citacion|time:"H:i"|default:"-" }} h<br>
+                        Inicio: {{ evento.hora_inicio|time:"H:i" }} h
+                    </p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 block font-semibold text-[10px] uppercase">Tiempos</span>
+                    <p class="font-bold text-slate-900 text-sm mt-0.5">
+                        Estimado: {{ evento.tiempo_estimado_horas }} h<br>
+                        Extra: {{ evento.tiempo_extra_horas }} h
+                    </p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 block font-semibold text-[10px] uppercase">Lugar / Itinerario</span>
+                    <p class="font-bold text-slate-900 text-sm mt-0.5 truncate">{{ evento.lugar|default:"Sin especificar" }}</p>
+                </div>
+            </div>
+
+            {% if evento.notas %}
+            <div class="p-3 bg-amber-50/70 border border-amber-200/60 rounded-xl text-xs text-amber-900 flex items-start gap-2.5">
+                <i class="fa-regular fa-note-sticky text-amber-600 mt-0.5 text-sm"></i>
+                <div>
+                    <span class="font-bold">Notas de Dirección:</span>
+                    <p class="mt-0.5">{{ evento.notas }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Tarjeta de Rentabilidad en Vivo (1 columna) -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Balance Económico</span>
+                <h4 class="text-xs font-semibold text-slate-600 mt-1">Superávit Fondo Social</h4>
+                
+                <div class="my-3 text-3xl font-extrabold {% if evento.superavit_neto >= 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">
+                    {{ evento.superavit_neto|floatformat:2 }} €
+                </div>
+            </div>
+
+            <div class="space-y-2 text-xs pt-3 border-t border-slate-100">
+                <div class="flex justify-between text-slate-600">
+                    <span>A Cobrar Cliente:</span>
+                    <span class="font-bold text-slate-900">{{ evento.total_a_cobrar_cliente|floatformat:2 }} €</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                    <span>Dietas Músicos:</span>
+                    <span class="font-medium text-rose-600">-{{ evento.total_dietas_asistentes|floatformat:2 }} €</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                    <span>Transportes:</span>
+                    <span class="font-medium text-rose-600">-{{ evento.total_gastos_transporte|floatformat:2 }} €</span>
+                </div>
+                {% if evento.total_gastos_material > 0 %}
+                <div class="flex justify-between text-slate-600">
+                    <span>Material:</span>
+                    <span class="font-medium text-rose-600">-{{ evento.total_gastos_material|floatformat:2 }} €</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- SECCIÓN 1: Convocatorias y Asistencia -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h3 class="font-bold text-slate-900 text-base">Convocatoria de Músicos</h3>
+                <p class="text-xs text-slate-500">Valida la asistencia real al terminar y gestiona el pago de dietas uno a uno</p>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-bold px-3 py-1 bg-brand-50 text-brand-700 rounded-lg">
+                    {{ evento.total_asistentes_reales }} / {{ convocatorias.count }} Asistieron
+                </span>
+            </div>
+        </div>
+
+        <!-- Formulario Rápido para Añadir Músico -->
+        {% if musicos_disponibles %}
+        <form action="{% url 'eventos:agregar_musico' evento.id %}" method="POST" class="p-4 bg-slate-50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
+            {% csrf_token %}
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Músico Disponible</label>
+                <select name="musico_id" required class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-brand-500">
+                    <option value="">-- Seleccionar músico --</option>
+                    {% for m in musicos_disponibles %}
+                    <option value="{{ m.id }}">{{ m.nombre_completo }} ({{ m.instrumento_principal.nombre }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Instrumento en este Bolo</label>
+                <select name="instrumento_id" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-brand-500">
+                    <option value="">Por defecto (Principal del músico)</option>
+                    {% for inst in instrumentos %}
+                    <option value="{{ inst.id }}">{{ inst.nombre }} ({{ inst.get_familia_display }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Dieta Acordada (€)</label>
+                <input type="number" step="0.50" name="dieta_asignada" placeholder="Auto según instrumento" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-brand-500">
+            </div>
+
+            <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white font-bold py-1.5 px-4 rounded-lg shadow-sm transition-all h-[34px]">
+                + Añadir a Convocatoria
+            </button>
+        </form>
+        {% endif %}
+
+        <!-- Tabla de Convocados -->
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+                <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
+                    <tr>
+                        <th class="py-3 px-4">Músico</th>
+                        <th class="py-3 px-4">Instrumento Asignado</th>
+                        <th class="py-3 px-4 text-center">¿Asistió Real?</th>
+                        <th class="py-3 px-4">Dieta (€)</th>
+                        <th class="py-3 px-4 text-center">Estado de Pago</th>
+                        <th class="py-3 px-4 text-right">Comprobante</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in convocatorias %}
+                    <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="py-3 px-4 font-bold text-slate-900">
+                            {{ c.musico.nombre_completo }}
+                            {% if c.musico.es_superior %}
+                            <span class="ml-1 text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded">SUP</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="py-3 px-4">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full {% if c.instrumento_asignado.es_percusion %}bg-rose-500{% else %}bg-sky-500{% endif %}"></span>
+                                {{ c.instrumento_asignado.nombre }}
+                            </span>
+                        </td>
+
+                        <!-- Toggle Asistencia con un clic -->
+                        <td class="py-3 px-4 text-center">
+                            <form action="{% url 'eventos:toggle_asistencia' c.id %}" method="POST" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="px-3 py-1 rounded-full text-[11px] font-bold transition-all {% if c.asistio %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300{% else %}bg-slate-100 text-slate-500 hover:bg-slate-200 border border-slate-300{% endif %}">
+                                    {% if c.asistio %}✓ ASISTIÓ{% else %}✗ NO MARCADO{% endif %}
+                                </button>
+                            </form>
+                        </td>
+
+                        <td class="py-3 px-4 font-extrabold text-slate-900">
+                            {{ c.dieta_asignada|floatformat:2 }} €
+                        </td>
+
+                        <!-- Toggle Pago Dieta con un clic -->
+                        <td class="py-3 px-4 text-center">
+                            <form action="{% url 'eventos:toggle_pago_dieta' c.id %}" method="POST" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="px-3 py-1 rounded-full text-[11px] font-bold transition-all {% if c.pagado %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300{% else %}bg-amber-100 text-amber-800 hover:bg-amber-200 border border-amber-300{% endif %}">
+                                    {% if c.pagado %}✓ PAGADA{% else %}⏳ PENDIENTE{% endif %}
+                                </button>
+                            </form>
+                        </td>
+
+                        <td class="py-3 px-4 text-right">
+                            {% if c.justificante_pago_pdf %}
+                            <a href="{{ c.justificante_pago_pdf.url }}" target="_blank" class="text-brand-600 hover:underline font-semibold">
+                                <i class="fa-regular fa-file-pdf"></i> Ver
+                            </a>
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400">
+                            No hay músicos convocados aún en este evento.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SECCIÓN 2: Transportes y Vehículos -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h3 class="font-bold text-slate-900 text-base">Transporte y Vehículos Asignados</h3>
+                <p class="text-xs text-slate-500">Abono de kilometraje exclusivamente a conductores designados</p>
+            </div>
+            <span class="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-lg">
+                Total Km: {{ evento.total_gastos_transporte|floatformat:2 }} €
+            </span>
+        </div>
+
+        <!-- Formulario Rápido Transporte -->
+        <form action="{% url 'eventos:agregar_transporte' evento.id %}" method="POST" class="p-4 bg-slate-50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
+            {% csrf_token %}
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Músico que aporta coche</label>
+                <select name="conductor_id" required class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-brand-500">
+                    <option value="">-- Seleccionar conductor --</option>
+                    {% for c in convocatorias %}
+                    <option value="{{ c.musico.id }}">{{ c.musico.nombre_completo }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Kilómetros Realizados</label>
+                <input type="number" step="0.5" name="kilometros" placeholder="Ej: 45.0" required class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-brand-500">
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Tarifa (€/km)</label>
+                <input type="number" step="0.001" name="precio_km" value="{{ config.precio_km_defecto }}" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-brand-500">
+            </div>
+
+            <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-1.5 px-4 rounded-lg shadow-sm transition-all h-[34px]">
+                + Asignar Coche
+            </button>
+        </form>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+                <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
+                    <tr>
+                        <th class="py-3 px-4">Conductor</th>
+                        <th class="py-3 px-4">Kilómetros</th>
+                        <th class="py-3 px-4">Tarifa (€/km)</th>
+                        <th class="py-3 px-4">Importe a Pagar</th>
+                        <th class="py-3 px-4 text-center">Estado Pago</th>
+                        <th class="py-3 px-4">Notas / Pasajeros</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for t in transportes %}
+                    <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="py-3 px-4 font-bold text-slate-900">{{ t.conductor.nombre_completo }}</td>
+                        <td class="py-3 px-4">{{ t.kilometros }} km</td>
+                        <td class="py-3 px-4">{{ t.precio_km }} €/km</td>
+                        <td class="py-3 px-4 font-extrabold text-slate-900">{{ t.importe_total|floatformat:2 }} €</td>
+                        
+                        <td class="py-3 px-4 text-center">
+                            <form action="{% url 'eventos:toggle_pago_transporte' t.id %}" method="POST" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="px-3 py-1 rounded-full text-[11px] font-bold transition-all {% if t.pagado %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300{% else %}bg-amber-100 text-amber-800 hover:bg-amber-200 border border-amber-300{% endif %}">
+                                    {% if t.pagado %}✓ PAGADO{% else %}⏳ PENDIENTE{% endif %}
+                                </button>
+                            </form>
+                        </td>
+
+                        <td class="py-3 px-4 text-slate-400">{{ t.notas|default:"-" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-6 text-center text-slate-400">
+                            No se han registrado vehículos para este evento.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

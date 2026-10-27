@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Nuevo Músico — IBI CLAUSUS CRM{% endblock %}
+{% block header_title %}Alta de Músico en Plantilla{% endblock %}
+{% block header_subtitle %}Registra un nuevo miembro en la banda con su instrumento principal y nivel{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="bg-white p-8 rounded-2xl border border-slate-200/80 shadow-sm">
+        <form method="POST" class="space-y-6">
+            {% csrf_token %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Nombre *</label>
+                    <input type="text" name="nombre" placeholder="Ej: Carlos" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Apellidos *</label>
+                    <input type="text" name="apellidos" placeholder="Ej: Cantos García" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Instrumento Principal *</label>
+                    <select name="instrumento_id" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                        <option value="">-- Seleccionar instrumento --</option>
+                        {% for inst in instrumentos %}
+                        <option value="{{ inst.id }}">{{ inst.nombre }} ({{ inst.get_familia_display }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Teléfono de Contacto</label>
+                    <input type="tel" name="telefono" placeholder="600 000 000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Rendimiento / Compromiso (1 al 10)</label>
+                    <input type="number" min="1" max="10" name="rendimiento" value="8" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer">
+                        <input type="checkbox" name="es_superior" class="w-4 h-4 text-brand-600 rounded focus:ring-brand-500">
+                        <span class="text-xs font-bold text-slate-800">¿Es Músico Superior o Titulado Profesional?</span>
+                    </label>
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Notas de Dirección</label>
+                    <textarea name="notas" rows="3" placeholder="Disponibilidad, coche propio, etc." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none"></textarea>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t border-slate-100 flex items-center justify-end gap-3">
+                <a href="{% url 'personal:lista' %}" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition-all">
+                    Cancelar
+                </a>
+                <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-6 py-2.5 rounded-xl text-sm font-semibold shadow-md shadow-brand-600/20 transition-all">
+                    Dar de Alta Músico &rarr;
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

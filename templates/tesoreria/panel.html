@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block title %}Tesorería y Balances — IBI CLAUSUS CRM{% endblock %}
+{% block header_title %}Tesorería y Compras de Material{% endblock %}
+{% block header_subtitle %}Control de ingresos por actuaciones, pagos pendientes de clientes y gastos de la banda{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'tesoreria:crear_gasto' %}" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-md transition-all">
+    <i class="fa-solid fa-receipt text-xs"></i>
+    <span>+ Registrar Compra Material</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- Resumen de Tesorería -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Ingresado en Cuenta</span>
+                <h3 class="text-2xl font-bold mt-1 text-emerald-600">{{ total_cobrado|floatformat:2 }} €</h3>
+                <span class="text-[11px] text-slate-400">Total cobrado de clientes</span>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-vault"></i>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pendiente de Clientes</span>
+                <h3 class="text-2xl font-bold mt-1 text-amber-600">{{ total_pendiente_cobro|floatformat:2 }} €</h3>
+                <span class="text-[11px] text-slate-400">Ayuntamientos / Fiestas</span>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Gastos de Material</span>
+                <h3 class="text-2xl font-bold mt-1 text-slate-900">{{ total_gastos_material|floatformat:2 }} €</h3>
+                <span class="text-[11px] text-slate-400">Instrumental, cañas, parches...</span>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-screwdriver-wrench"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECCIÓN 1: Cobros a Clientes -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h3 class="font-bold text-slate-900 text-base">Cobros a Clientes por Actuaciones</h3>
+                <p class="text-xs text-slate-500">Control de aportaciones recibidas y justificantes bancarios</p>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+                <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
+                    <tr>
+                        <th class="py-3 px-6">Evento / Bolo</th>
+                        <th class="py-3 px-4">Cliente / Entidad</th>
+                        <th class="py-3 px-4">Importe Acordado</th>
+                        <th class="py-3 px-4">Método</th>
+                        <th class="py-3 px-4 text-center">Estado de Cobro</th>
+                        <th class="py-3 px-6 text-right">Comprobante</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in cobros %}
+                    <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="py-4 px-6 font-bold text-slate-900">
+                            <a href="{% url 'eventos:detalle' c.evento.id %}" class="hover:text-brand-600 transition-colors">
+                                {{ c.evento.nombre }}
+                            </a>
+                        </td>
+                        <td class="py-4 px-4 font-medium text-slate-700">
+                            {{ c.evento.cliente.nombre }}
+                        </td>
+                        <td class="py-4 px-4 font-extrabold text-slate-900">
+                            {{ c.importe|floatformat:2 }} €
+                        </td>
+                        <td class="py-4 px-4">
+                            <span class="text-slate-500 uppercase text-[10px] font-bold">{{ c.get_metodo_display }}</span>
+                        </td>
+                        <td class="py-4 px-4 text-center">
+                            <form action="{% url 'tesoreria:toggle_cobro' c.id %}" method="POST" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="px-3 py-1 rounded-full text-[11px] font-bold transition-all {% if c.cobrado %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300{% else %}bg-amber-100 text-amber-800 hover:bg-amber-200 border border-amber-300{% endif %}">
+                                    {% if c.cobrado %}✓ COBRADO{% else %}⏳ PENDIENTE{% endif %}
+                                </button>
+                            </form>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            {% if c.justificante_ingreso_pdf %}
+                            <a href="{{ c.justificante_ingreso_pdf.url }}" target="_blank" class="text-brand-600 hover:underline font-semibold">
+                                <i class="fa-regular fa-file-pdf"></i> Ver
+                            </a>
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400">
+                            No hay cobros registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SECCIÓN 2: Gastos de Material e Instrumental -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h3 class="font-bold text-slate-900 text-base">Compras de Material e Instrumental</h3>
+                <p class="text-xs text-slate-500">Mantenimiento de instrumentos, partituras, fieltros, parches y tickets</p>
+            </div>
+            <a href="{% url 'tesoreria:crear_gasto' %}" class="text-xs font-semibold text-brand-600 hover:text-brand-700">
+                + Añadir compra &rarr;
+            </a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+                <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
+                    <tr>
+                        <th class="py-3 px-6">Concepto</th>
+                        <th class="py-3 px-4">Proveedor / Tienda</th>
+                        <th class="py-3 px-4">Fecha</th>
+                        <th class="py-3 px-4">Bolo Vinculado</th>
+                        <th class="py-3 px-4">Importe</th>
+                        <th class="py-3 px-6 text-right">Factura / Ticket</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for g in gastos %}
+                    <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="py-4 px-6 font-bold text-slate-900">{{ g.concepto }}</td>
+                        <td class="py-4 px-4 text-slate-600">{{ g.proveedor|default:"-" }}</td>
+                        <td class="py-4 px-4 text-slate-500">{{ g.fecha|date:"d/m/Y" }}</td>
+                        <td class="py-4 px-4 text-slate-500">
+                            {% if g.evento %}
+                            <a href="{% url 'eventos:detalle' g.evento.id %}" class="text-brand-600 hover:underline">
+                                {{ g.evento.nombre }}
+                            </a>
+                            {% else %}
+                            <span class="text-slate-400">Gasto General</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 px-4 font-extrabold text-rose-600">
+                            -{{ g.importe|floatformat:2 }} €
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            {% if g.factura_ticket_pdf %}
+                            <a href="{{ g.factura_ticket_pdf.url }}" target="_blank" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition-all">
+                                <i class="fa-regular fa-file-pdf text-rose-500"></i> Ver Ticket
+                            </a>
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400">
+                            No se han registrado compras de material.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

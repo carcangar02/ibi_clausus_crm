@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Nueva Entidad — IBI CLAUSUS CRM{% endblock %}
+{% block header_title %}Registrar Cliente / Entidad{% endblock %}
+{% block header_subtitle %}Añade un Ayuntamiento, Hermandad o Comisión contratante{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="bg-white p-8 rounded-2xl border border-slate-200/80 shadow-sm">
+        <form method="POST" class="space-y-6">
+            {% csrf_token %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Nombre o Razón Social *</label>
+                    <input type="text" name="nombre" placeholder="Ej: Ayuntamiento de Villamúsica / Cofradía del Santo Entierro" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Tipo de Entidad *</label>
+                    <select name="tipo" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                        <option value="ayuntamiento">Ayuntamiento</option>
+                        <option value="cofradia">Hermandad / Cofradía</option>
+                        <option value="asociacion" selected>Asociación / Comisión de Fiestas</option>
+                        <option value="particular">Particular</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">CIF / NIF</label>
+                    <input type="text" name="cif_nif" placeholder="P-2800000A / G-12345678" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Teléfono</label>
+                    <input type="tel" name="telefono" placeholder="912 345 678" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Correo Electrónico</label>
+                    <input type="email" name="email" placeholder="contacto@entidad.es" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Dirección / Localidad</label>
+                    <input type="text" name="direccion" placeholder="Plaza Mayor 1, 28000 Ciudad" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Notas de Contacto</label>
+                    <textarea name="notas" rows="3" placeholder="Persona de contacto, secretaría, tesorero..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none"></textarea>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t border-slate-100 flex items-center justify-end gap-3">
+                <a href="{% url 'clientes:lista' %}" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition-all">
+                    Cancelar
+                </a>
+                <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-6 py-2.5 rounded-xl text-sm font-semibold shadow-md shadow-brand-600/20 transition-all">
+                    Guardar Entidad &rarr;
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

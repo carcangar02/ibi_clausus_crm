@@ -1,13 +1,22 @@
 from django.contrib import admin
 from django.urls import path, include
-from django.views.generic import RedirectView
 from django.conf import settings
 from django.conf.urls.static import static
+from . import views
 
 urlpatterns = [
-    path('', RedirectView.as_view(url='/admin/', permanent=False), name='index'),
-    path('admin/', admin.site.urls),
+    # Dashboard principal
+    path('', views.dashboard, name='dashboard'),
+
+    # Módulos del CRM
+    path('eventos/', include('eventos.urls', namespace='eventos')),
+    path('musicos/', include('personal.urls', namespace='personal')),
+    path('clientes/', include('clientes.urls', namespace='clientes')),
+    path('tesoreria/', include('tesoreria.urls', namespace='tesoreria')),
     path('documentos/', include('documentos.urls', namespace='documentos')),
+
+    # Acceso administrativo base
+    path('admin/', admin.site.urls),
 ]
 
 if settings.DEBUG:
@@ -16,4 +25,4 @@ if settings.DEBUG:
 
 admin.site.site_header = "IBI CLAUSUS CRM — Dirección de Banda"
 admin.site.site_title = "IBI CLAUSUS CRM"
-admin.site.index_title = "Panel de Gestión y Tesorería"
+admin.site.index_title = "Panel de Base de Datos"

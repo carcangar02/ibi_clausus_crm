@@ -29,12 +29,12 @@ class Cliente(models.Model):
 
     @property
     def total_facturado(self):
-        total = sum(c.importe_total for e in self.eventos.all() for c in e.cobros.all())
+        total = sum(c.importe for e in self.eventos.all() for c in e.cobros.all())
         return total
 
     @property
     def total_cobrado(self):
-        total = sum(c.importe_total for e in self.eventos.all() for c in e.cobros.filter(cobrado=True))
+        total = sum(c.importe for e in self.eventos.all() for c in e.cobros.filter(cobrado=True))
         return total
 
     @property
