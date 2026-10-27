@@ -1,0 +1,17 @@
+# Python & Virtualenv
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Databases & local configs
+db.sqlite3
+.env
+
+# Media uploads (user data)
+media/
+staticfiles/
+
+# IDE
+.vscode/
+.idea/
