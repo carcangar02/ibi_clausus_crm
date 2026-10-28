@@ -14,20 +14,56 @@
         <i class="fa-solid fa-chart-pie text-emerald-600"></i>
         <span>PDF Memoria</span>
     </a>
-    {% if evento.estado == 'planificado' %}
-    <form action="{% url 'eventos:finalizar' evento.id %}" method="POST" class="inline">
-        {% csrf_token %}
-        <button type="submit" onclick="return confirm('¿Seguro que deseas marcar este evento como finalizado?')" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-md shadow-emerald-600/20 transition-all">
-            <i class="fa-solid fa-flag-checkered"></i>
-            <span>Finalizar Bolo</span>
-        </button>
-    </form>
-    {% endif %}
 </div>
 {% endblock %}
 
 {% block content %}
 <div class="space-y-8">
+
+    <!-- Banner de Estado Operativo -->
+    {% if evento.estado == 'planificado' %}
+    <div class="p-5 bg-sky-50 border border-sky-200 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+                <i class="fa-regular fa-calendar-check text-lg"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-sky-950 text-sm">Fase 1: Convocatoria Abierta</h4>
+                <p class="text-xs text-sky-700 mt-0.5">
+                    Se están gestionando las confirmaciones y vehículos. Una vez la banda termine la actuación, introduce el tiempo real y finaliza el bolo para desbloquear la asistencia y los pagos.
+                </p>
+            </div>
+        </div>
+
+        <!-- Formulario Finalizar Bolo en Línea -->
+        <form action="{% url 'eventos:finalizar' evento.id %}" method="POST" class="flex items-center gap-2 bg-white p-2 rounded-xl border border-sky-200 shadow-sm shrink-0">
+            {% csrf_token %}
+            <div class="text-xs">
+                <span class="block text-[10px] uppercase font-bold text-slate-400">Tiempo Real:</span>
+                <input type="number" step="0.25" name="tiempo_real_horas" value="{{ evento.tiempo_estimado_horas }}" required class="w-24 bg-slate-50 border border-slate-300 rounded px-2 py-1 font-bold text-slate-800 text-xs">
+                <span class="text-[10px] text-slate-400">horas</span>
+            </div>
+            <button type="submit" onclick="return confirm('¿Confirmas que el bolo ha terminado? Se registrará la duración y se desbloquearán las asistencias.')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold transition-all shadow-sm">
+                <i class="fa-solid fa-flag-checkered mr-1"></i> Finalizar Bolo
+            </button>
+        </form>
+    </div>
+    {% else %}
+    <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 text-sm">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-emerald-950 text-xs">Fase 2: Bolo Finalizado</h4>
+                <p class="text-[11px] text-emerald-700">Duración efectiva: <b>{{ evento.tiempo_real_horas }} horas</b> ({% if evento.tiempo_extra_horas > 0 %}<span class="text-rose-600 font-bold">+{{ evento.tiempo_extra_horas }} h extras</span>{% else %}Sin tiempo extra{% endif %}). Asistencias y liquidaciones activas.</p>
+            </div>
+        </div>
+        <span class="text-xs font-bold px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full border border-emerald-300">
+            ✓ Finalizado
+        </span>
+    </div>
+    {% endif %}
 
     <!-- Ficha Resumen Superior -->
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -59,10 +95,10 @@
                     </p>
                 </div>
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    <span class="text-slate-400 block font-semibold text-[10px] uppercase">Tiempos</span>
+                    <span class="text-slate-400 block font-semibold text-[10px] uppercase">Duración</span>
                     <p class="font-bold text-slate-900 text-sm mt-0.5">
                         Estimado: {{ evento.tiempo_estimado_horas }} h<br>
-                        Extra: {{ evento.tiempo_extra_horas }} h
+                        Real: {% if evento.tiempo_real_horas %}{{ evento.tiempo_real_horas }} h{% else %}<span class="text-slate-400 font-normal">Pendiente fin</span>{% endif %}
                     </p>
                 </div>
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
@@ -98,6 +134,12 @@
                     <span>A Cobrar Cliente:</span>
                     <span class="font-bold text-slate-900">{{ evento.total_a_cobrar_cliente|floatformat:2 }} €</span>
                 </div>
+                {% if evento.tiempo_extra_horas > 0 %}
+                <div class="flex justify-between text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
+                    <span>Extras ({{ evento.tiempo_extra_horas }}h):</span>
+                    <span class="font-bold">+{{ evento.tiempo_extra_horas|floatformat:2 }} h</span>
+                </div>
+                {% endif %}
                 <div class="flex justify-between text-slate-600">
                     <span>Dietas Músicos:</span>
                     <span class="font-medium text-rose-600">-{{ evento.total_dietas_asistentes|floatformat:2 }} €</span>
@@ -121,17 +163,27 @@
         <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h3 class="font-bold text-slate-900 text-base">Convocatoria de Músicos</h3>
-                <p class="text-xs text-slate-500">Valida la asistencia real al terminar y gestiona el pago de dietas uno a uno</p>
+                <p class="text-xs text-slate-500">
+                    {% if evento.estado == 'planificado' %}
+                    Controla la confirmación previa de cada músico. La asistencia definitiva se valida al finalizar el bolo.
+                    {% else %}
+                    Valida quién asistió realmente y marca los pagos de dietas entregadas.
+                    {% endif %}
+                </p>
             </div>
             
             <div class="flex items-center gap-2">
                 <span class="text-xs font-bold px-3 py-1 bg-brand-50 text-brand-700 rounded-lg">
+                    {% if evento.estado == 'planificado' %}
+                    {{ convocatorias.count }} Convocados
+                    {% else %}
                     {{ evento.total_asistentes_reales }} / {{ convocatorias.count }} Asistieron
+                    {% endif %}
                 </span>
             </div>
         </div>
 
-        <!-- Formulario Rápido para Añadir Músico -->
+        <!-- Formulario Rápido para Añadir Músico (Solo si está planificado o si se necesita añadir refuerzo de última hora) -->
         {% if musicos_disponibles %}
         <form action="{% url 'eventos:agregar_musico' evento.id %}" method="POST" class="p-4 bg-slate-50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
             {% csrf_token %}
@@ -173,10 +225,10 @@
                     <tr>
                         <th class="py-3 px-4">Músico</th>
                         <th class="py-3 px-4">Instrumento Asignado</th>
+                        <th class="py-3 px-4 text-center">Confirmación Previa</th>
                         <th class="py-3 px-4 text-center">¿Asistió Real?</th>
                         <th class="py-3 px-4">Dieta (€)</th>
                         <th class="py-3 px-4 text-center">Estado de Pago</th>
-                        <th class="py-3 px-4 text-right">Comprobante</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -185,7 +237,7 @@
                         <td class="py-3 px-4 font-bold text-slate-900">
                             {{ c.musico.nombre_completo }}
                             {% if c.musico.es_superior %}
-                            <span class="ml-1 text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded">SUP</span>
+                            <span class="ml-1 text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded">SUP</span>
                             {% endif %}
                         </td>
 
@@ -196,37 +248,53 @@
                             </span>
                         </td>
 
-                        <!-- Toggle Asistencia con un clic -->
+                        <!-- Toggle Confirmación Previa -->
                         <td class="py-3 px-4 text-center">
-                            <form action="{% url 'eventos:toggle_asistencia' c.id %}" method="POST" class="inline">
+                            {% if evento.estado == 'planificado' %}
+                            <form action="{% url 'eventos:toggle_confirmacion' c.id %}" method="POST" class="inline">
                                 {% csrf_token %}
-                                <button type="submit" class="px-3 py-1 rounded-full text-[11px] font-bold transition-all {% if c.asistio %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300{% else %}bg-slate-100 text-slate-500 hover:bg-slate-200 border border-slate-300{% endif %}">
-                                    {% if c.asistio %}✓ ASISTIÓ{% else %}✗ NO MARCADO{% endif %}
+                                <button type="submit" class="px-3 py-1 rounded-full text-[11px] font-bold transition-all {% if c.confirmado %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300{% else %}bg-slate-100 text-slate-500 hover:bg-slate-200 border border-slate-300{% endif %}">
+                                    {% if c.confirmado %}✓ CONFIRMADO{% else %}⏳ PENDIENTE{% endif %}
                                 </button>
                             </form>
+                            {% else %}
+                            <span class="text-slate-400">{% if c.confirmado %}✓ Sí{% else %}✗ No{% endif %}</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Asistencia Real -->
+                        <td class="py-3 px-4 text-center">
+                            {% if evento.estado == 'finalizado' %}
+                            <form action="{% url 'eventos:toggle_asistencia' c.id %}" method="POST" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="px-3 py-1 rounded-full text-[11px] font-bold transition-all {% if c.asistio %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300{% else %}bg-rose-100 text-rose-800 hover:bg-rose-200 border border-rose-300{% endif %}">
+                                    {% if c.asistio %}✓ ASISTIÓ{% else %}✗ FALTA{% endif %}
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="text-[11px] text-slate-400 italic">Se valida al finalizar bolo</span>
+                            {% endif %}
                         </td>
 
                         <td class="py-3 px-4 font-extrabold text-slate-900">
                             {{ c.dieta_asignada|floatformat:2 }} €
                         </td>
 
-                        <!-- Toggle Pago Dieta con un clic -->
+                        <!-- Pago de Dieta -->
                         <td class="py-3 px-4 text-center">
-                            <form action="{% url 'eventos:toggle_pago_dieta' c.id %}" method="POST" class="inline">
-                                {% csrf_token %}
-                                <button type="submit" class="px-3 py-1 rounded-full text-[11px] font-bold transition-all {% if c.pagado %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300{% else %}bg-amber-100 text-amber-800 hover:bg-amber-200 border border-amber-300{% endif %}">
-                                    {% if c.pagado %}✓ PAGADA{% else %}⏳ PENDIENTE{% endif %}
-                                </button>
-                            </form>
-                        </td>
-
-                        <td class="py-3 px-4 text-right">
-                            {% if c.justificante_pago_pdf %}
-                            <a href="{{ c.justificante_pago_pdf.url }}" target="_blank" class="text-brand-600 hover:underline font-semibold">
-                                <i class="fa-regular fa-file-pdf"></i> Ver
-                            </a>
+                            {% if evento.estado == 'finalizado' %}
+                                {% if c.asistio %}
+                                <form action="{% url 'eventos:toggle_pago_dieta' c.id %}" method="POST" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="px-3 py-1 rounded-full text-[11px] font-bold transition-all {% if c.pagado %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300{% else %}bg-amber-100 text-amber-800 hover:bg-amber-200 border border-amber-300{% endif %}">
+                                        {% if c.pagado %}✓ PAGADA{% else %}⏳ PAGAR DIETA{% endif %}
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-[11px] text-slate-400">No aplica (no asistió)</span>
+                                {% endif %}
                             {% else %}
-                            <span class="text-slate-400">-</span>
+                            <span class="text-[11px] text-slate-400 italic">Pendiente actuación</span>
                             {% endif %}
                         </td>
                     </tr>
@@ -303,12 +371,16 @@
                         <td class="py-3 px-4 font-extrabold text-slate-900">{{ t.importe_total|floatformat:2 }} €</td>
                         
                         <td class="py-3 px-4 text-center">
+                            {% if evento.estado == 'finalizado' %}
                             <form action="{% url 'eventos:toggle_pago_transporte' t.id %}" method="POST" class="inline">
                                 {% csrf_token %}
                                 <button type="submit" class="px-3 py-1 rounded-full text-[11px] font-bold transition-all {% if t.pagado %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300{% else %}bg-amber-100 text-amber-800 hover:bg-amber-200 border border-amber-300{% endif %}">
-                                    {% if t.pagado %}✓ PAGADO{% else %}⏳ PENDIENTE{% endif %}
+                                    {% if t.pagado %}✓ PAGADO{% else %}⏳ PAGAR KM{% endif %}
                                 </button>
                             </form>
+                            {% else %}
+                            <span class="text-[11px] text-slate-400 italic">Al finalizar bolo</span>
+                            {% endif %}
                         </td>
 
                         <td class="py-3 px-4 text-slate-400">{{ t.notas|default:"-" }}</td>

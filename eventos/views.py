@@ -77,6 +77,8 @@ def crear_evento(request):
             hora_inicio=hora_inicio,
             lugar=lugar,
             tiempo_estimado_horas=Decimal(tiempo_estimado),
+            tiempo_real_horas=None,
+            tiempo_extra_horas=Decimal('0.00'),
             precio_base_servicio=Decimal(precio_base),
             precio_por_tiempo_extra=Decimal(precio_hora_extra),
             notas=notas,
@@ -84,7 +86,7 @@ def crear_evento(request):
             estado='planificado'
         )
 
-        messages.success(request, f"¡Evento '{evento.nombre}' creado con éxito! Ahora añade los músicos convocados.")
+        messages.success(request, f"¡Evento '{evento.nombre}' creado en fase de convocatoria! Añade ahora los músicos participantes.")
         return redirect('eventos:detalle', evento_id=evento.id)
 
     clientes = Cliente.objects.all()
@@ -92,18 +94,40 @@ def crear_evento(request):
 
 
 @require_POST
+def toggle_confirmacion(request, convocatoria_id):
+    convocatoria = get_object_or_404(Convocatoria, id=convocatoria_id)
+    convocatoria.confirmado = not convocatoria.confirmado
+    convocatoria.save()
+    estado_str = "CONFIRMÓ ASISTENCIA" if convocatoria.confirmado else "PENDIENTE DE CONFIRMAR"
+    messages.success(request, f"{convocatoria.musico.nombre_completo}: {estado_str}")
+    return redirect('eventos:detalle', evento_id=convocatoria.evento.id)
+
+
+@require_POST
 def toggle_asistencia(request, convocatoria_id):
     convocatoria = get_object_or_404(Convocatoria, id=convocatoria_id)
+    if convocatoria.evento.estado != 'finalizado':
+        messages.error(request, "La asistencia real solo puede validarse una vez la actuación ha finalizado.")
+        return redirect('eventos:detalle', evento_id=convocatoria.evento.id)
+
     convocatoria.asistio = not convocatoria.asistio
     convocatoria.save()
-    estado_str = "ASISTIÓ" if convocatoria.asistio else "NO ASISTIÓ"
-    messages.success(request, f"Asistencia de {convocatoria.musico.nombre_completo} marcada como: {estado_str}")
+    estado_str = "ASISTIÓ REALMENTE" if convocatoria.asistio else "FALTA / NO ASISTIÓ"
+    messages.success(request, f"{convocatoria.musico.nombre_completo} marcado como: {estado_str}")
     return redirect('eventos:detalle', evento_id=convocatoria.evento.id)
 
 
 @require_POST
 def toggle_pago_dieta(request, convocatoria_id):
     convocatoria = get_object_or_404(Convocatoria, id=convocatoria_id)
+    if convocatoria.evento.estado != 'finalizado':
+        messages.error(request, "Las dietas solo pueden liquidarse una vez finalizado el evento.")
+        return redirect('eventos:detalle', evento_id=convocatoria.evento.id)
+
+    if not convocatoria.asistio:
+        messages.error(request, "No se puede pagar la dieta a un músico que no asistió al bolo.")
+        return redirect('eventos:detalle', evento_id=convocatoria.evento.id)
+
     convocatoria.pagado = not convocatoria.pagado
     if convocatoria.pagado:
         convocatoria.fecha_pago = date.today()
@@ -118,6 +142,10 @@ def toggle_pago_dieta(request, convocatoria_id):
 @require_POST
 def toggle_pago_transporte(request, transporte_id):
     transporte = get_object_or_404(Transporte, id=transporte_id)
+    if transporte.evento.estado != 'finalizado':
+        messages.error(request, "El transporte solo puede liquidarse tras finalizar el evento.")
+        return redirect('eventos:detalle', evento_id=transporte.evento.id)
+
     transporte.pagado = not transporte.pagado
     if transporte.pagado:
         transporte.fecha_pago = date.today()
@@ -152,7 +180,8 @@ def agregar_musico(request, evento_id):
         instrumento_asignado=instrumento,
         dieta_asignada=dieta,
         confirmado=True,
-        asistio=False
+        asistio=False,
+        pagado=False
     )
 
     messages.success(request, f"{musico.nombre_completo} añadido a la convocatoria.")
@@ -180,18 +209,45 @@ def agregar_transporte(request, evento_id):
         pagado=False
     )
 
-    messages.success(request, f"Transporte añadido para {conductor.nombre_completo}.")
+    messages.success(request, f"Vehículo asignado a {conductor.nombre_completo}.")
     return redirect('eventos:detalle', evento_id=evento.id)
 
 
 @require_POST
 def finalizar_evento(request, evento_id):
     evento = get_object_or_404(Evento, id=evento_id)
-    tiempo_real = request.POST.get('tiempo_real_horas')
-    if tiempo_real:
-        evento.tiempo_real_horas = Decimal(tiempo_real)
-        evento.clean()
+    tiempo_real_str = request.POST.get('tiempo_real_horas')
+
+    if tiempo_real_str:
+        tiempo_real = Decimal(tiempo_real_str)
+        evento.tiempo_real_horas = tiempo_real
+        if tiempo_real > evento.tiempo_estimado_horas:
+            evento.tiempo_extra_horas = tiempo_real - evento.tiempo_estimado_horas
+        else:
+            evento.tiempo_extra_horas = Decimal('0.00')
+    else:
+        evento.tiempo_real_horas = evento.tiempo_estimado_horas
+        evento.tiempo_extra_horas = Decimal('0.00')
+
     evento.estado = 'finalizado'
     evento.save()
-    messages.success(request, f"Evento '{evento.nombre}' marcado como FINALIZADO.")
+
+    # Al finalizar, marcar por defecto a los que habían confirmado como asistentes reales (la dirección puede ajustar faltas de última hora)
+    evento.convocatorias.filter(confirmado=True).update(asistio=True)
+
+    # Actualizar el cobro del cliente sumando las horas extras generadas
+    cobro = evento.cobros.first()
+    if cobro:
+        cobro.importe = evento.total_a_cobrar_cliente
+        cobro.save()
+    else:
+        from tesoreria.models import CobroCliente
+        CobroCliente.objects.create(
+            evento=evento,
+            importe=evento.total_a_cobrar_cliente,
+            cobrado=False
+        )
+
+    extra_msg = f" con {evento.tiempo_extra_horas} h extras" if evento.tiempo_extra_horas > 0 else ""
+    messages.success(request, f"¡Bolo '{evento.nombre}' FINALIZADO! Duración: {evento.tiempo_real_horas} h{extra_msg}. Asistencias y dietas desbloqueadas.")
     return redirect('eventos:detalle', evento_id=evento.id)

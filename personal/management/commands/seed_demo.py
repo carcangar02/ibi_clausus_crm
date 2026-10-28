@@ -1,17 +1,24 @@
 from django.core.management.base import BaseCommand
-from datetime import date, time
+from datetime import date, time, timedelta
 from decimal import Decimal
 from clientes.models import Cliente
 from personal.models import Instrumento, Musico
 from eventos.models import Evento, Convocatoria, Transporte, ConfiguracionGeneral
-from tesoreria.models import GastoMaterial
+from tesoreria.models import CobroCliente, GastoMaterial
 
 
 class Command(BaseCommand):
-    help = 'Genera datos de demostración realistas para pruebas locales'
+    help = 'Genera datos de demostración coherentes con el ciclo de vida de los bolos'
 
     def handle(self, *args, **options):
-        self.stdout.write("Generando datos de prueba...")
+        self.stdout.write("Limpiando y regenerando datos de prueba coherentes...")
+
+        # Limpiar datos previos de prueba para evitar inconsistencias
+        GastoMaterial.objects.all().delete()
+        CobroCliente.objects.all().delete()
+        Transporte.objects.all().delete()
+        Convocatoria.objects.all().delete()
+        Evento.objects.all().delete()
 
         # 1. Clientes
         ayto, _ = Cliente.objects.get_or_create(
@@ -64,64 +71,98 @@ class Command(BaseCommand):
             defaults={'instrumento_principal': bombo, 'es_superior': False, 'rendimiento': 8, 'telefono': '655000555'}
         )
 
-        # 3. Evento
-        evento, _ = Evento.objects.get_or_create(
+        hoy = date.today()
+
+        # =========================================================================
+        # BOLO 1: FUTURO / PLANIFICADO (Convocatoria Abierta)
+        # =========================================================================
+        fecha_futura = hoy + timedelta(days=5)
+        evento_abierto = Evento.objects.create(
             nombre="Procesión Magna y Pasacalles Patronal",
-            defaults={
-                'cliente': ayto,
-                'fecha': date.today(),
-                'hora_citacion': time(17, 30),
-                'hora_inicio': time(18, 0),
-                'lugar': 'Plaza Mayor y Calles del Casco Antiguo',
-                'tiempo_estimado_horas': Decimal('2.50'),
-                'tiempo_real_horas': Decimal('3.00'),
-                'tiempo_extra_horas': Decimal('0.50'),
-                'precio_base_servicio': Decimal('1500.00'),
-                'precio_por_tiempo_extra': Decimal('200.00'),
-                'estado': 'planificado',
-                'notas': 'Uniforme oficial de gala. Quedada en el local para afinación previa.'
-            }
+            cliente=ayto,
+            fecha=fecha_futura,
+            hora_citacion=time(17, 30),
+            hora_inicio=time(18, 0),
+            lugar='Plaza Mayor y Calles del Casco Antiguo',
+            tiempo_estimado_horas=Decimal('2.50'),
+            tiempo_real_horas=None,
+            tiempo_extra_horas=Decimal('0.00'),
+            precio_base_servicio=Decimal('1500.00'),
+            precio_por_tiempo_extra=Decimal('200.00'),
+            estado='planificado',
+            notas='Uniforme oficial de gala. Convocatoria en marcha para confirmar plantilla.'
         )
 
-        # 4. Convocatorias
-        Convocatoria.objects.get_or_create(
-            evento=evento, musico=m1,
-            defaults={'instrumento_asignado': clarinete, 'asistio': True, 'dieta_asignada': Decimal('50.00'), 'pagado': False}
-        )
-        Convocatoria.objects.get_or_create(
-            evento=evento, musico=m2,
-            defaults={'instrumento_asignado': trompeta, 'asistio': True, 'dieta_asignada': Decimal('50.00'), 'pagado': True, 'fecha_pago': date.today()}
-        )
-        Convocatoria.objects.get_or_create(
-            evento=evento, musico=m3,
-            defaults={'instrumento_asignado': tuba, 'asistio': True, 'dieta_asignada': Decimal('55.00'), 'pagado': False}
-        )
-        Convocatoria.objects.get_or_create(
-            evento=evento, musico=m4,
-            defaults={'instrumento_asignado': caja, 'asistio': True, 'dieta_asignada': Decimal('60.00'), 'pagado': False}
-        )
-        Convocatoria.objects.get_or_create(
-            evento=evento, musico=m5,
-            defaults={'instrumento_asignado': bombo, 'asistio': True, 'dieta_asignada': Decimal('60.00'), 'pagado': False}
+        # Músicos convocados (en fase de confirmación, NINGUNO ha asistido aún ni cobrado)
+        Convocatoria.objects.create(evento=evento_abierto, musico=m1, instrumento_asignado=clarinete, confirmado=True, asistio=False, pagado=False)
+        Convocatoria.objects.create(evento=evento_abierto, musico=m2, instrumento_asignado=trompeta, confirmado=True, asistio=False, pagado=False)
+        Convocatoria.objects.create(evento=evento_abierto, musico=m3, instrumento_asignado=tuba, confirmado=True, asistio=False, pagado=False)
+        Convocatoria.objects.create(evento=evento_abierto, musico=m4, instrumento_asignado=caja, confirmado=True, asistio=False, pagado=False)
+        Convocatoria.objects.create(evento=evento_abierto, musico=m5, instrumento_asignado=bombo, confirmado=False, asistio=False, pagado=False)
+
+        # Coche designado (pendiente de realizar viaje)
+        Transporte.objects.create(
+            evento=evento_abierto,
+            conductor=m3,
+            kilometros=Decimal('45.00'),
+            precio_km=Decimal('0.250'),
+            pagado=False,
+            notas='Llevará la tuba y recogerá a 3 músicos'
         )
 
-        # 5. Transporte (Vehículo aportado por Marcos López)
-        Transporte.objects.get_or_create(
-            evento=evento, conductor=m3,
-            defaults={'kilometros': Decimal('45.00'), 'precio_km': Decimal('0.250'), 'pagado': False, 'notas': 'Transporta la tuba y a 3 músicos'}
+        # =========================================================================
+        # BOLO 2: PASADO / FINALIZADO (Completado, Asistencias Validadas y Pagado)
+        # =========================================================================
+        fecha_pasada = hoy - timedelta(days=20)
+        evento_finalizado = Evento.objects.create(
+            nombre="Concierto de Cuaresma",
+            cliente=cofradia,
+            fecha=fecha_pasada,
+            hora_citacion=time(19, 30),
+            hora_inicio=time(20, 0),
+            lugar='Teatro Principal de la Ciudad',
+            tiempo_estimado_horas=Decimal('2.00'),
+            tiempo_real_horas=Decimal('2.50'),
+            tiempo_extra_horas=Decimal('0.50'),
+            precio_base_servicio=Decimal('1200.00'),
+            precio_por_tiempo_extra=Decimal('200.00'),
+            estado='finalizado',
+            notas='La actuación se alargó 30 minutos por bises pedidos por el público.'
         )
 
-        # 6. Gasto de Material
-        GastoMaterial.objects.get_or_create(
+        # Convocados que asistieron y ya fueron liquidados
+        Convocatoria.objects.create(evento=evento_finalizado, musico=m1, instrumento_asignado=clarinete, confirmado=True, asistio=True, pagado=True, fecha_pago=fecha_pasada)
+        Convocatoria.objects.create(evento=evento_finalizado, musico=m2, instrumento_asignado=trompeta, confirmado=True, asistio=True, pagado=True, fecha_pago=fecha_pasada)
+        Convocatoria.objects.create(evento=evento_finalizado, musico=m3, instrumento_asignado=tuba, confirmado=True, asistio=True, pagado=True, fecha_pago=fecha_pasada)
+        Convocatoria.objects.create(evento=evento_finalizado, musico=m4, instrumento_asignado=caja, confirmado=True, asistio=True, pagado=True, fecha_pago=fecha_pasada)
+
+        # Transporte liquidado
+        Transporte.objects.create(
+            evento=evento_finalizado,
+            conductor=m3,
+            kilometros=Decimal('30.00'),
+            precio_km=Decimal('0.250'),
+            pagado=True,
+            fecha_pago=fecha_pasada,
+            notas='Desplazamiento con instrumental pesado'
+        )
+
+        # Gasto de material imputado al concierto
+        GastoMaterial.objects.create(
             concepto="Juego de parches para bombo y fieltros de platillos",
-            defaults={
-                'proveedor': 'Instrumentos Musicales Madrid S.L.',
-                'fecha': date.today(),
-                'importe': Decimal('85.50'),
-                'evento': evento,
-                'pagado': True,
-                'notas': 'Comprado específicamente para la procesión magna'
-            }
+            proveedor='Instrumentos Musicales Madrid S.L.',
+            fecha=fecha_pasada,
+            importe=Decimal('85.50'),
+            evento=evento_finalizado,
+            pagado=True,
+            notas='Adquirido para la percusión del concierto'
         )
 
-        self.stdout.write(self.style.SUCCESS("¡Datos de demostración cargados exitosamente!"))
+        # Marcar cobro del evento finalizado como completado
+        cobro_finalizado = evento_finalizado.cobros.first()
+        if cobro_finalizado:
+            cobro_finalizado.cobrado = True
+            cobro_finalizado.fecha_cobro = fecha_pasada
+            cobro_finalizado.save()
+
+        self.stdout.write(self.style.SUCCESS("¡Datos de prueba coherentes generados exitosamente!"))
