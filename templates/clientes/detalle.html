@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ cliente.nombre }} — IBI CLAUSUS CRM{% endblock %}
+{% block header_title %}{{ cliente.nombre }}{% endblock %}
+{% block header_subtitle %}Ficha de entidad, historial de bolos contratados y archivo de contratos{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'clientes:lista' %}" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition-all">
+    <i class="fa-solid fa-arrow-left"></i>
+    <span>Volver a Clientes</span>
+</a>
+<a href="{% url 'eventos:crear' %}?cliente={{ cliente.id }}" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-md shadow-brand-600/20 transition-all">
+    <i class="fa-solid fa-plus text-xs"></i>
+    <span>Contratar Nuevo Bolo</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- Tarjeta de Datos y Balances -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Información de Contacto (2 columnas) -->
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-3">
+                    <span class="px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200">
+                        {{ cliente.get_tipo_display }}
+                    </span>
+                    <h3 class="text-lg font-bold text-slate-900">{{ cliente.nombre }}</h3>
+                </div>
+                {% if cliente.cif_nif %}
+                <span class="text-xs font-bold text-slate-500 bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
+                    CIF: {{ cliente.cif_nif }}
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-slate-600">
+                <div class="space-y-2">
+                    <p class="flex items-center gap-2">
+                        <i class="fa-solid fa-phone text-slate-400 w-4"></i>
+                        <span class="font-bold text-slate-800">Teléfono:</span>
+                        <span>{{ cliente.telefono|default:"No registrado" }}</span>
+                    </p>
+                    <p class="flex items-center gap-2">
+                        <i class="fa-solid fa-envelope text-slate-400 w-4"></i>
+                        <span class="font-bold text-slate-800">Email:</span>
+                        <span>{{ cliente.email|default:"No registrado" }}</span>
+                    </p>
+                </div>
+                <div class="space-y-2">
+                    <p class="flex items-center gap-2">
+                        <i class="fa-solid fa-location-dot text-slate-400 w-4"></i>
+                        <span class="font-bold text-slate-800">Dirección:</span>
+                        <span>{{ cliente.direccion|default:"No registrada" }}</span>
+                    </p>
+                    <p class="flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days text-slate-400 w-4"></i>
+                        <span class="font-bold text-slate-800">Alta:</span>
+                        <span>{{ cliente.creado_el|date:"d/m/Y" }}</span>
+                    </p>
+                </div>
+            </div>
+
+            {% if cliente.notas %}
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700">
+                <span class="font-bold block text-slate-900 mb-0.5">Notas internas:</span>
+                <p>{{ cliente.notas }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Balances Financieros (1 columna) -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Balance con la Entidad</span>
+                <h4 class="text-xs font-semibold text-slate-600 mt-1">Saldo Pendiente de Cobro</h4>
+                
+                <div class="my-3 text-3xl font-extrabold {% if cliente.total_pendiente > 0 %}text-amber-600{% else %}text-emerald-600{% endif %}">
+                    {{ cliente.total_pendiente|floatformat:2 }} €
+                </div>
+            </div>
+
+            <div class="space-y-2 text-xs pt-3 border-t border-slate-100">
+                <div class="flex justify-between text-slate-600">
+                    <span>Total Facturado:</span>
+                    <span class="font-bold text-slate-900">{{ cliente.total_facturado|floatformat:2 }} €</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                    <span>Total Cobrado:</span>
+                    <span class="font-bold text-emerald-600">{{ cliente.total_cobrado|floatformat:2 }} €</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                    <span>Bolos Contratados:</span>
+                    <span class="font-bold text-slate-900">{{ eventos.count }} actuaciones</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Bolos Contratados con Acceso a Contratos PDF -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h3 class="font-bold text-slate-900 text-base">Historial de Bolos y Contratos Firmados</h3>
+                <p class="text-xs text-slate-500">Relación de servicios prestados a este cliente y descarga de contratos</p>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+                <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
+                    <tr>
+                        <th class="py-3 px-6">Bolo / Actuación</th>
+                        <th class="py-3 px-4">Fecha</th>
+                        <th class="py-3 px-4">Estado</th>
+                        <th class="py-3 px-4">Importe Acordado</th>
+                        <th class="py-3 px-4">Superávit Banda</th>
+                        <th class="py-3 px-6 text-right">Contrato / Convenio</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for e in eventos %}
+                    <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="py-4 px-6 font-bold text-slate-900">
+                            <a href="{% url 'eventos:detalle' e.id %}" class="hover:text-brand-600 transition-colors">
+                                {{ e.nombre }}
+                            </a>
+                        </td>
+                        <td class="py-4 px-4">{{ e.fecha|date:"d/m/Y" }}</td>
+                        <td class="py-4 px-4">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {% if e.estado == 'planificado' %}bg-sky-50 text-sky-700 border border-sky-200{% else %}bg-emerald-50 text-emerald-700 border border-emerald-200{% endif %}">
+                                {{ e.get_estado_display }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-4 font-extrabold text-slate-900">
+                            {{ e.total_a_cobrar_cliente|floatformat:2 }} €
+                        </td>
+                        <td class="py-4 px-4 font-extrabold {% if e.superavit_neto >= 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">
+                            {{ e.superavit_neto|floatformat:2 }} €
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            {% if e.contrato_pdf %}
+                            <a href="{{ e.contrato_pdf.url }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition-all border border-rose-200">
+                                <i class="fa-regular fa-file-pdf"></i> Ver Contrato PDF
+                            </a>
+                            {% else %}
+                            <span class="text-slate-400 italic">Sin contrato adjunto</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400">
+                            Este cliente no tiene bolos contratados todavía.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -2,7 +2,7 @@
 
 {% block title %}Músicos y Plantilla — IBI CLAUSUS CRM{% endblock %}
 {% block header_title %}Plantilla de Músicos{% endblock %}
-{% block header_subtitle %}Directorio de instrumentistas, asistencias y saldos pendientes de liquidación{% endblock %}
+{% block header_subtitle %}Directorio de instrumentistas, liquidaciones de saldos y custodia de justificantes firmados{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'personal:crear' %}" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-md shadow-brand-600/20 transition-all">
@@ -47,7 +47,8 @@
                         <th class="py-3.5 px-4 text-center">Compromiso</th>
                         <th class="py-3.5 px-4 text-center">Asistencias</th>
                         <th class="py-3.5 px-4">Saldo Pendiente</th>
-                        <th class="py-3.5 px-6 text-right">Liquidación</th>
+                        <th class="py-3.5 px-6 text-right">Liquidación & Justificante</th>
+                        <th class="py-3.5 px-3 text-center">Baja</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -100,28 +101,140 @@
                                 {{ balance|floatformat:2 }} €
                             </span>
                             {% else %}
-                            <span class="text-slate-400">0.00 € (Al día)</span>
+                            <span class="text-slate-400 font-semibold">0.00 € (Al día)</span>
                             {% endif %}
                             {% endwith %}
                         </td>
 
+                        <!-- Columna de Liquidación y Subida de Justificante -->
                         <td class="py-4 px-6 text-right">
                             {% if m.balance_total_pendiente > 0 %}
-                            <form action="{% url 'personal:liquidar' m.id %}" method="POST" class="inline">
-                                {% csrf_token %}
-                                <button type="submit" onclick="return confirm('¿Confirmas que has entregado el dinero a {{ m.nombre_completo }} y deseas liquidar su saldo?')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition-all">
-                                    Liquidar Saldos &rarr;
-                                </button>
-                            </form>
+                            <!-- Botón para abrir modal de liquidación con PDF -->
+                            <button type="button" onclick="document.getElementById('modal-liquidar-{{ m.id }}').classList.remove('hidden')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition-all inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-invoice-dollar"></i> Liquidar Saldo &rarr;
+                            </button>
                             {% else %}
-                            <span class="text-[11px] text-emerald-600 font-semibold">✓ Liquidado</span>
+                            <div class="inline-flex items-center gap-2">
+                                <span class="text-[11px] text-emerald-600 font-semibold">✓ Liquidado</span>
+                                <button type="button" onclick="document.getElementById('modal-subir-pdf-{{ m.id }}').classList.remove('hidden')" title="Subir justificante de pago en PDF" class="text-slate-400 hover:text-brand-600 text-xs p-1">
+                                    <i class="fa-solid fa-paperclip"></i>
+                                </button>
+                            </div>
                             {% endif %}
+
+                            <!-- MODAL DE LIQUIDACIÓN CON JUSTIFICANTE PDF -->
+                            <div id="modal-liquidar-{{ m.id }}" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+                                <div class="bg-white rounded-2xl max-w-md w-full p-6 text-left shadow-2xl border border-slate-200 space-y-5">
+                                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                        <div>
+                                            <h4 class="font-bold text-slate-900 text-base">Liquidar Saldo a Músico</h4>
+                                            <p class="text-xs text-slate-500">{{ m.nombre_completo }}</p>
+                                        </div>
+                                        <button type="button" onclick="document.getElementById('modal-liquidar-{{ m.id }}').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+                                    </div>
+
+                                    <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 text-xs text-amber-900">
+                                        <div class="flex justify-between font-bold text-sm">
+                                            <span>Total acumulado a pagar:</span>
+                                            <span>{{ m.balance_total_pendiente|floatformat:2 }} €</span>
+                                        </div>
+                                        <p class="mt-1 text-[11px] text-amber-700">Por protocolo, el músico debe rellenar y firmar el justificante antes de saldar la deuda en caja.</p>
+                                    </div>
+
+                                    <!-- Formulario Principal: Con Justificante PDF -->
+                                    <form action="{% url 'personal:liquidar' m.id %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                                        {% csrf_token %}
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-700 mb-1">Adjuntar Justificante / Recibí Firmado (PDF) *</label>
+                                            <input type="file" name="justificante_pdf" accept=".pdf,image/*" required class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                                        </div>
+
+                                        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md transition-all flex items-center justify-center gap-2">
+                                            <i class="fa-solid fa-file-circle-check"></i>
+                                            <span>Subir Justificante y Liquidar Saldo</span>
+                                        </button>
+                                    </form>
+
+                                    <!-- Opción Secundaria: Liquidar sin justificante (Excepción) -->
+                                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                                        <button type="button" onclick="document.getElementById('modal-liquidar-{{ m.id }}').classList.add('hidden')" class="text-xs text-slate-500 hover:underline">
+                                            Cancelar
+                                        </button>
+
+                                        <form action="{% url 'personal:liquidar' m.id %}" method="POST" class="inline">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="es_excepcion" value="1">
+                                            <button type="submit" onclick="return confirm('¿Confirmas liquidar SIN justificante PDF como excepción de dirección?')" class="text-xs text-slate-400 hover:text-amber-700 underline font-medium">
+                                                Liquidar sin justificante (Excepción)
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- MODAL SECUNDARIO: Subir Justificante Suelto -->
+                            <div id="modal-subir-pdf-{{ m.id }}" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+                                <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-left shadow-2xl border border-slate-200 space-y-4">
+                                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                        <h4 class="font-bold text-slate-900 text-sm">Adjuntar Justificante</h4>
+                                        <button type="button" onclick="document.getElementById('modal-subir-pdf-{{ m.id }}').classList.add('hidden')" class="text-slate-400 hover:text-slate-700">✕</button>
+                                    </div>
+                                    <form action="{% url 'personal:subir_justificante' m.id %}" method="POST" enctype="multipart/form-data" class="space-y-3">
+                                        {% csrf_token %}
+                                        <p class="text-xs text-slate-500">Sube el PDF firmado por {{ m.nombre_completo }} para custodiarlo en el archivo oficial.</p>
+                                        <input type="file" name="justificante_pdf" accept=".pdf,image/*" required class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-slate-100">
+                                        <div class="flex justify-end gap-2 pt-2">
+                                            <button type="button" onclick="document.getElementById('modal-subir-pdf-{{ m.id }}').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border text-xs text-slate-600">Cancelar</button>
+                                            <button type="submit" class="px-3 py-1.5 bg-brand-600 text-white rounded-lg text-xs font-bold">Guardar PDF</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Columna de Baja Segura (Discreta con Doble Verificación) -->
+                        <td class="py-4 px-3 text-center">
+                            <!-- Botón discreto que abre el modal -->
+                            <button type="button" onclick="document.getElementById('modal-baja-{{ m.id }}').classList.remove('hidden')" title="Dar de baja de la plantilla" class="text-slate-300 hover:text-rose-600 p-1.5 transition-colors">
+                                <i class="fa-regular fa-trash-can text-xs"></i>
+                            </button>
+
+                            <!-- MODAL DE DOBLE VERIFICACIÓN PARA BAJA -->
+                            <div id="modal-baja-{{ m.id }}" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+                                <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-left shadow-2xl border border-rose-100 space-y-4">
+                                    <div class="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-lg mx-auto">
+                                        <i class="fa-solid fa-triangle-exclamation"></i>
+                                    </div>
+                                    <div class="text-center">
+                                        <h4 class="font-bold text-slate-900 text-base">Dar de Baja a Músico</h4>
+                                        <p class="text-xs text-slate-500 mt-1">¿Seguro que deseas dar de baja a <b>{{ m.nombre_completo }}</b> de la plantilla?</p>
+                                    </div>
+
+                                    <div class="bg-slate-50 p-3 rounded-xl text-[11px] text-slate-600 border border-slate-200">
+                                        <p>Para evitar bajas accidentales, escribe la palabra <b>ELIMINAR</b> a continuación para confirmar:</p>
+                                    </div>
+
+                                    <form action="{% url 'personal:eliminar' m.id %}" method="POST" class="space-y-3">
+                                        {% csrf_token %}
+                                        <input type="text" name="confirmacion" placeholder="Escribe ELIMINAR" required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-center font-bold tracking-widest uppercase focus:bg-white focus:border-rose-500 outline-none">
+                                        
+                                        <div class="flex items-center gap-2 pt-2">
+                                            <button type="button" onclick="document.getElementById('modal-baja-{{ m.id }}').classList.add('hidden')" class="w-1/2 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                                                Cancelar
+                                            </button>
+                                            <button type="submit" class="w-1/2 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md transition-all">
+                                                Confirmar Baja
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="py-8 text-center text-slate-400">
-                            No se han encontrado músicos registrados.
+                        <td colspan="8" class="py-8 text-center text-slate-400">
+                            No se han encontrado músicos activos registrados.
                         </td>
                     </tr>
                     {% endfor %}

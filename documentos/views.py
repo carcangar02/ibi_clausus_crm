@@ -1,11 +1,11 @@
-from django.http import HttpResponse, Http404
+from django.shortcuts import render, get_object_or_404
+from django.http import HttpResponse
 from django.contrib.admin.views.decorators import staff_member_required
-from django.shortcuts import get_object_or_404
-from eventos.models import Evento
+from eventos.models import Evento, Convocatoria
+from tesoreria.models import GastoMaterial, CobroCliente
 from .pdf_generator import generar_pdf_convocatoria, generar_pdf_memoria_evento
 
 
-@staff_member_required
 def descargar_pdf_convocatoria(request, evento_id):
     evento = get_object_or_404(Evento, id=evento_id)
     pdf_buffer = generar_pdf_convocatoria(evento)
@@ -16,7 +16,6 @@ def descargar_pdf_convocatoria(request, evento_id):
     return response
 
 
-@staff_member_required
 def descargar_pdf_memoria(request, evento_id):
     evento = get_object_or_404(Evento, id=evento_id)
     pdf_buffer = generar_pdf_memoria_evento(evento)
@@ -25,3 +24,36 @@ def descargar_pdf_memoria(request, evento_id):
     response = HttpResponse(pdf_buffer.getvalue(), content_type='application/pdf')
     response['Content-Disposition'] = f'inline; filename="{filename}"'
     return response
+
+
+def archivo_documental(request):
+    seccion = request.GET.get('seccion', 'dietas')
+
+    # 1. Justificantes de dietas de músicos
+    dietas_con_pdf = Convocatoria.objects.filter(
+        justificante_pago_pdf__isnull=False
+    ).exclude(
+        justificante_pago_pdf=''
+    ).select_related('musico', 'evento', 'instrumento_asignado').order_by('-evento__fecha')
+
+    # 2. Contratos firmados con clientes
+    contratos_con_pdf = Evento.objects.filter(
+        contrato_pdf__isnull=False
+    ).exclude(
+        contrato_pdf=''
+    ).select_related('cliente').order_by('-fecha')
+
+    # 3. Tickets y facturas de material
+    facturas_con_pdf = GastoMaterial.objects.filter(
+        factura_ticket_pdf__isnull=False
+    ).exclude(
+        factura_ticket_pdf=''
+    ).select_related('evento').order_by('-fecha')
+
+    context = {
+        'seccion': seccion,
+        'dietas_con_pdf': dietas_con_pdf,
+        'contratos_con_pdf': contratos_con_pdf,
+        'facturas_con_pdf': facturas_con_pdf,
+    }
+    return render(request, 'documentos/archivo.html', context)

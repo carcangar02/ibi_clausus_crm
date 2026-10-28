@@ -6,4 +6,5 @@ app_name = 'clientes'
 urlpatterns = [
     path('', views.lista_clientes, name='lista'),
     path('crear/', views.crear_cliente, name='crear'),
+    path('<int:cliente_id>/', views.detalle_cliente, name='detalle'),
 ]

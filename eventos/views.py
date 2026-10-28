@@ -8,6 +8,72 @@ from personal.models import Musico, Instrumento
 from clientes.models import Cliente
 
 
+def editar_evento(request, evento_id):
+    evento = get_object_or_404(Evento, id=evento_id)
+
+    if request.method == 'POST':
+        evento.nombre = request.POST.get('nombre')
+        cliente_id = request.POST.get('cliente_id')
+        evento.cliente = get_object_or_404(Cliente, id=cliente_id)
+        evento.fecha = request.POST.get('fecha')
+        evento.hora_citacion = request.POST.get('hora_citacion') or None
+        evento.hora_inicio = request.POST.get('hora_inicio')
+        evento.lugar = request.POST.get('lugar', '')
+        evento.tiempo_estimado_horas = Decimal(request.POST.get('tiempo_estimado', '2.00'))
+        
+        tiempo_real = request.POST.get('tiempo_real')
+        if tiempo_real and tiempo_real.strip():
+            evento.tiempo_real_horas = Decimal(tiempo_real)
+        
+        evento.precio_base_servicio = Decimal(request.POST.get('precio_base', '0.00'))
+        evento.precio_por_tiempo_extra = Decimal(request.POST.get('precio_hora_extra', '0.00'))
+        evento.notas = request.POST.get('notas', '')
+
+        if 'contrato_pdf' in request.FILES:
+            evento.contrato_pdf = request.FILES['contrato_pdf']
+
+        evento.clean()
+        evento.save()
+
+        # Sincronizar el cobro del cliente asociado
+        cobro = evento.cobros.first()
+        if cobro:
+            cobro.importe = evento.total_a_cobrar_cliente
+            cobro.save()
+
+        messages.success(request, f"¡Bolo '{evento.nombre}' actualizado correctamente!")
+        return redirect('eventos:detalle', evento_id=evento.id)
+
+    clientes = Cliente.objects.all()
+    return render(request, 'eventos/editar.html', {'evento': evento, 'clientes': clientes})
+
+
+@require_POST
+def eliminar_convocatoria(request, convocatoria_id):
+    convocatoria = get_object_or_404(Convocatoria, id=convocatoria_id)
+    evento_id = convocatoria.evento.id
+    nombre_musico = convocatoria.musico.nombre_completo
+    convocatoria.delete()
+    messages.success(request, f"Se ha retirado a {nombre_musico} de la convocatoria.")
+    return redirect('eventos:detalle', evento_id=evento_id)
+
+
+@require_POST
+def editar_convocatoria(request, convocatoria_id):
+    convocatoria = get_object_or_404(Convocatoria, id=convocatoria_id)
+    instrumento_id = request.POST.get('instrumento_id')
+    dieta = request.POST.get('dieta_asignada')
+
+    if instrumento_id:
+        convocatoria.instrumento_asignado = get_object_or_404(Instrumento, id=instrumento_id)
+    if dieta:
+        convocatoria.dieta_asignada = Decimal(dieta)
+
+    convocatoria.save()
+    messages.success(request, f"Asignación de {convocatoria.musico.nombre_completo} actualizada.")
+    return redirect('eventos:detalle', evento_id=convocatoria.evento.id)
+
+
 def lista_eventos(request):
     estado = request.GET.get('estado', 'todos')
     eventos = Evento.objects.select_related('cliente').all()
