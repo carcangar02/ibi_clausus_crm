@@ -39,6 +39,7 @@ def editar_evento(request, evento_id):
         
         evento.precio_base_servicio = limpiar_decimal(request.POST.get('precio_base'), '0.00')
         evento.precio_por_tiempo_extra = limpiar_decimal(request.POST.get('precio_hora_extra'), '0.00')
+        evento.dieta_media = limpiar_decimal(request.POST.get('dieta_media'), '50.00')
         evento.notas = request.POST.get('notas', '')
 
         if 'contrato_pdf' in request.FILES:
@@ -142,6 +143,7 @@ def crear_evento(request):
         tiempo_estimado = request.POST.get('tiempo_estimado', '2.00')
         precio_base = request.POST.get('precio_base', '0.00')
         precio_hora_extra = request.POST.get('precio_hora_extra', '0.00')
+        dieta_media = request.POST.get('dieta_media', '50.00')
         notas = request.POST.get('notas', '')
         contrato_pdf = request.FILES.get('contrato_pdf')
 
@@ -159,6 +161,7 @@ def crear_evento(request):
             tiempo_extra_horas=Decimal('0.00'),
             precio_base_servicio=limpiar_decimal(precio_base, '0.00'),
             precio_por_tiempo_extra=limpiar_decimal(precio_hora_extra, '0.00'),
+            dieta_media=limpiar_decimal(dieta_media, '50.00'),
             notas=notas,
             contrato_pdf=contrato_pdf,
             estado='planificado'
@@ -250,7 +253,10 @@ def agregar_musico(request, evento_id):
     else:
         instrumento = musico.instrumento_principal
 
-    dieta = limpiar_decimal(dieta_manual, '0.00')
+    if dieta_manual and dieta_manual.strip():
+        dieta = limpiar_decimal(dieta_manual, '0.00')
+    else:
+        dieta = evento.calcular_dieta_musico(musico, instrumento)
 
     Convocatoria.objects.create(
         evento=evento,

@@ -41,6 +41,7 @@ class Evento(models.Model):
     
     precio_base_servicio = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), verbose_name="Aportación Base Acordada (€)")
     precio_por_tiempo_extra = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('0.00'), verbose_name="Precio por Hora Extra (€/h)")
+    dieta_media = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('50.00'), verbose_name="Dieta Media del Bolo (€)")
     
     contrato_pdf = models.FileField(upload_to='contratos/%Y/', blank=True, null=True, verbose_name="PDF Contrato / Convenio Firmado")
     estado = models.CharField(max_length=30, choices=ESTADO_CHOICES, default='planificado', verbose_name="Estado del Evento")
@@ -61,6 +62,26 @@ class Evento(models.Model):
                 self.tiempo_extra_horas = self.tiempo_real_horas - self.tiempo_estimado_horas
             else:
                 self.tiempo_extra_horas = Decimal('0.00')
+
+    def calcular_dieta_musico(self, musico, instrumento):
+        if instrumento.es_percusion:
+            return (self.dieta_media * Decimal('0.50')).quantize(Decimal('0.01'))
+        elif musico.es_superior:
+            return (self.dieta_media * Decimal('1.30')).quantize(Decimal('0.01'))
+        else:
+            return self.dieta_media.quantize(Decimal('0.01'))
+
+    @property
+    def dieta_estandar(self):
+        return self.dieta_media
+
+    @property
+    def dieta_percusion(self):
+        return (self.dieta_media * Decimal('0.50')).quantize(Decimal('0.01'))
+
+    @property
+    def dieta_superior(self):
+        return (self.dieta_media * Decimal('1.30')).quantize(Decimal('0.01'))
 
     @property
     def total_a_cobrar_cliente(self):
@@ -126,13 +147,10 @@ class Convocatoria(models.Model):
         return f"{self.musico.nombre_completo} ({self.instrumento_asignado.nombre}) — {self.evento.nombre}"
 
     def save(self, *args, **kwargs):
-        # Si no se ha especificado dieta o es 0, sugerir automáticamente según instrumento/percusión
+        # Si no se ha especificado dieta o es 0, calcular automáticamente según fórmula:
+        # Percusión = 50% de la media, Superior = 130% de la media, No superior = 100% de la media
         if not self.dieta_asignada or self.dieta_asignada == Decimal('0.00'):
-            config = ConfiguracionGeneral.get_solo()
-            if self.instrumento_asignado.es_percusion:
-                self.dieta_asignada = config.dieta_percusion_defecto
-            else:
-                self.dieta_asignada = config.dieta_instrumentista_defecto
+            self.dieta_asignada = self.evento.calcular_dieta_musico(self.musico, self.instrumento_asignado)
         super().save(*args, **kwargs)
 
 

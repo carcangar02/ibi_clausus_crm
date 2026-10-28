@@ -92,7 +92,7 @@
             </div>
 
             <!-- Datos Horarios y Logística -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <span class="text-slate-400 block font-semibold text-[10px] uppercase">Fecha</span>
                     <p class="font-bold text-slate-900 text-sm mt-0.5">{{ evento.fecha|date:"d/m/Y" }}</p>
@@ -110,6 +110,11 @@
                         Estimado: {{ evento.tiempo_estimado_horas }} h<br>
                         Real: {% if evento.tiempo_real_horas %}{{ evento.tiempo_real_horas }} h{% else %}<span class="text-slate-400 font-normal">Pendiente fin</span>{% endif %}
                     </p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 block font-semibold text-[10px] uppercase">Dieta Media</span>
+                    <p class="font-bold text-brand-600 text-sm mt-0.5">{{ evento.dieta_media|floatformat:2 }} €</p>
+                    <span class="text-[9px] text-slate-400 block leading-tight">50% Perc / 130% Sup</span>
                 </div>
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <span class="text-slate-400 block font-semibold text-[10px] uppercase">Lugar / Itinerario</span>
@@ -195,6 +200,16 @@
 
         <!-- Formulario Rápido para Añadir Músico -->
         {% if musicos_disponibles %}
+        <div class="px-4 py-2 bg-slate-100/80 border-b border-slate-200/60 flex flex-wrap items-center justify-between text-[11px] text-slate-600 gap-2">
+            <span>
+                <i class="fa-solid fa-calculator text-brand-600 mr-1"></i>
+                <b>Dietas Automáticas (Media: {{ evento.dieta_media|floatformat:2 }} €):</b> 
+                Estándar = <b>{{ evento.dieta_estandar|floatformat:2 }} €</b> (100%) • 
+                Percusión = <b>{{ evento.dieta_percusion|floatformat:2 }} €</b> (50%) • 
+                Superior = <b>{{ evento.dieta_superior|floatformat:2 }} €</b> (130%)
+            </span>
+            <span class="text-slate-400">Deja la dieta vacía para auto-calcular</span>
+        </div>
         <form action="{% url 'eventos:agregar_musico' evento.id %}" method="POST" class="p-4 bg-slate-50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
             {% csrf_token %}
             <div>
@@ -202,7 +217,7 @@
                 <select name="musico_id" required class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-brand-500">
                     <option value="">-- Seleccionar músico --</option>
                     {% for m in musicos_disponibles %}
-                    <option value="{{ m.id }}">{{ m.nombre_completo }} ({{ m.instrumento_principal.nombre }})</option>
+                    <option value="{{ m.id }}">{{ m.nombre_completo }} ({{ m.instrumento_principal.nombre }}{% if m.es_superior %} - SUP{% endif %})</option>
                     {% endfor %}
                 </select>
             </div>
@@ -218,8 +233,8 @@
             </div>
 
             <div>
-                <label class="block font-bold text-slate-700 mb-1">Dieta Acordada (€)</label>
-                <input type="number" step="0.50" name="dieta_asignada" placeholder="Auto según instrumento" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-brand-500">
+                <label class="block font-bold text-slate-700 mb-1">Dieta Manual (€) <span class="font-normal text-slate-400">(opcional)</span></label>
+                <input type="number" step="0.50" name="dieta_asignada" placeholder="Auto según fórmula" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-brand-500">
             </div>
 
             <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white font-bold py-1.5 px-4 rounded-lg shadow-sm transition-all h-[34px]">
