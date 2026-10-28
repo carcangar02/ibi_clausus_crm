@@ -188,6 +188,13 @@
             </div>
             
             <div class="flex items-center gap-2">
+                <form action="{% url 'eventos:recalcular_dietas' evento.id %}" method="POST" onsubmit="return confirm('¿Recalcular automáticamente las dietas de todos los músicos no pagados con la media de {{ evento.dieta_media }} €?');">
+                    {% csrf_token %}
+                    <button type="submit" class="px-2.5 py-1 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg shadow-sm hover:bg-slate-50 hover:text-brand-600 transition-all flex items-center gap-1.5" title="Aplica 50% percusión, 130% superior y 100% estándar a los no pagados">
+                        <i class="fa-solid fa-arrows-rotate text-brand-500"></i>
+                        <span>Recalcular con Media ({{ evento.dieta_media|floatformat:2 }} €)</span>
+                    </button>
+                </form>
                 <span class="text-xs font-bold px-3 py-1 bg-brand-50 text-brand-700 rounded-lg">
                     {% if evento.estado == 'planificado' %}
                     {{ convocatorias.count }} Convocados

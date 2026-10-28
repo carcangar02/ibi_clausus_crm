@@ -48,6 +48,11 @@ def editar_evento(request, evento_id):
         evento.clean()
         evento.save()
 
+        # Recalcular automáticamente dietas pendientes con la nueva media del bolo
+        for c in evento.convocatorias.filter(pagado=False):
+            c.dieta_asignada = evento.calcular_dieta_musico(c.musico, c.instrumento_asignado)
+            c.save()
+
         # Sincronizar el cobro del cliente asociado
         cobro = evento.cobros.first()
         if cobro:
@@ -85,6 +90,18 @@ def editar_convocatoria(request, convocatoria_id):
     convocatoria.save()
     messages.success(request, f"Asignación de {convocatoria.musico.nombre_completo} actualizada.")
     return redirect('eventos:detalle', evento_id=convocatoria.evento.id)
+
+
+@require_POST
+def recalcular_dietas(request, evento_id):
+    evento = get_object_or_404(Evento, id=evento_id)
+    actualizados = 0
+    for c in evento.convocatorias.filter(pagado=False):
+        c.dieta_asignada = evento.calcular_dieta_musico(c.musico, c.instrumento_asignado)
+        c.save()
+        actualizados += 1
+    messages.success(request, f"Se han recalculado automáticamente las dietas de {actualizados} músico(s) no pagados con la media ({evento.dieta_media} €).")
+    return redirect('eventos:detalle', evento_id=evento.id)
 
 
 def lista_eventos(request):
