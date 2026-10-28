@@ -5,6 +5,7 @@ from datetime import date
 from decimal import Decimal
 from .models import CobroCliente, GastoMaterial
 from eventos.models import Evento
+from eventos.views import limpiar_decimal
 
 
 def panel_tesoreria(request):
@@ -42,7 +43,7 @@ def crear_gasto(request):
             concepto=concepto,
             proveedor=proveedor,
             fecha=fecha,
-            importe=Decimal(importe),
+            importe=limpiar_decimal(importe, '0.00'),
             evento=evento,
             pagado=pagado,
             factura_ticket_pdf=factura_ticket_pdf,

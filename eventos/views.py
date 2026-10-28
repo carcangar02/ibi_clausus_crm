@@ -8,6 +8,19 @@ from personal.models import Musico, Instrumento
 from clientes.models import Cliente
 
 
+def limpiar_decimal(valor, defecto='0.00'):
+    if valor is None:
+        return Decimal(defecto) if defecto is not None else None
+    if isinstance(valor, str):
+        valor = valor.strip().replace(',', '.')
+        if not valor:
+            return Decimal(defecto) if defecto is not None else None
+    try:
+        return Decimal(valor)
+    except Exception:
+        return Decimal(defecto) if defecto is not None else None
+
+
 def editar_evento(request, evento_id):
     evento = get_object_or_404(Evento, id=evento_id)
 
@@ -19,14 +32,13 @@ def editar_evento(request, evento_id):
         evento.hora_citacion = request.POST.get('hora_citacion') or None
         evento.hora_inicio = request.POST.get('hora_inicio')
         evento.lugar = request.POST.get('lugar', '')
-        evento.tiempo_estimado_horas = Decimal(request.POST.get('tiempo_estimado', '2.00'))
+        evento.tiempo_estimado_horas = limpiar_decimal(request.POST.get('tiempo_estimado'), '2.00')
         
         tiempo_real = request.POST.get('tiempo_real')
-        if tiempo_real and tiempo_real.strip():
-            evento.tiempo_real_horas = Decimal(tiempo_real)
+        evento.tiempo_real_horas = limpiar_decimal(tiempo_real, None) if (tiempo_real and tiempo_real.strip()) else None
         
-        evento.precio_base_servicio = Decimal(request.POST.get('precio_base', '0.00'))
-        evento.precio_por_tiempo_extra = Decimal(request.POST.get('precio_hora_extra', '0.00'))
+        evento.precio_base_servicio = limpiar_decimal(request.POST.get('precio_base'), '0.00')
+        evento.precio_por_tiempo_extra = limpiar_decimal(request.POST.get('precio_hora_extra'), '0.00')
         evento.notas = request.POST.get('notas', '')
 
         if 'contrato_pdf' in request.FILES:
@@ -66,8 +78,8 @@ def editar_convocatoria(request, convocatoria_id):
 
     if instrumento_id:
         convocatoria.instrumento_asignado = get_object_or_404(Instrumento, id=instrumento_id)
-    if dieta:
-        convocatoria.dieta_asignada = Decimal(dieta)
+    if dieta is not None:
+        convocatoria.dieta_asignada = limpiar_decimal(dieta, '0.00')
 
     convocatoria.save()
     messages.success(request, f"Asignación de {convocatoria.musico.nombre_completo} actualizada.")
@@ -142,11 +154,11 @@ def crear_evento(request):
             hora_citacion=hora_citacion,
             hora_inicio=hora_inicio,
             lugar=lugar,
-            tiempo_estimado_horas=Decimal(tiempo_estimado),
+            tiempo_estimado_horas=limpiar_decimal(tiempo_estimado, '2.00'),
             tiempo_real_horas=None,
             tiempo_extra_horas=Decimal('0.00'),
-            precio_base_servicio=Decimal(precio_base),
-            precio_por_tiempo_extra=Decimal(precio_hora_extra),
+            precio_base_servicio=limpiar_decimal(precio_base, '0.00'),
+            precio_por_tiempo_extra=limpiar_decimal(precio_hora_extra, '0.00'),
             notas=notas,
             contrato_pdf=contrato_pdf,
             estado='planificado'
@@ -238,7 +250,7 @@ def agregar_musico(request, evento_id):
     else:
         instrumento = musico.instrumento_principal
 
-    dieta = Decimal(dieta_manual) if dieta_manual else Decimal('0.00')
+    dieta = limpiar_decimal(dieta_manual, '0.00')
 
     Convocatoria.objects.create(
         evento=evento,
@@ -264,12 +276,12 @@ def agregar_transporte(request, evento_id):
 
     conductor = get_object_or_404(Musico, id=conductor_id)
     
-    tarifa = Decimal(precio_km) if precio_km else ConfiguracionGeneral.get_solo().precio_km_defecto
+    tarifa = limpiar_decimal(precio_km, str(ConfiguracionGeneral.get_solo().precio_km_defecto))
 
     Transporte.objects.create(
         evento=evento,
         conductor=conductor,
-        kilometros=Decimal(kilometros),
+        kilometros=limpiar_decimal(kilometros, '0.00'),
         precio_km=tarifa,
         notas=notas,
         pagado=False
@@ -284,8 +296,8 @@ def finalizar_evento(request, evento_id):
     evento = get_object_or_404(Evento, id=evento_id)
     tiempo_real_str = request.POST.get('tiempo_real_horas')
 
-    if tiempo_real_str:
-        tiempo_real = Decimal(tiempo_real_str)
+    if tiempo_real_str and tiempo_real_str.strip():
+        tiempo_real = limpiar_decimal(tiempo_real_str, str(evento.tiempo_estimado_horas))
         evento.tiempo_real_horas = tiempo_real
         if tiempo_real > evento.tiempo_estimado_horas:
             evento.tiempo_extra_horas = tiempo_real - evento.tiempo_estimado_horas
