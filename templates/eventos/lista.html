@@ -85,12 +85,18 @@
             <!-- Footer con Acciones -->
             <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1">
+                    {% if evento.estado == 'finalizado' %}
                     <a href="{% url 'documentos:pdf_convocatoria' evento.id %}" target="_blank" title="Descargar Convocatoria PDF" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-all text-xs">
                         <i class="fa-regular fa-file-pdf"></i>
                     </a>
                     <a href="{% url 'documentos:pdf_memoria_evento' evento.id %}" target="_blank" title="Descargar Memoria Tesorería PDF" class="p-2 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-all text-xs">
                         <i class="fa-solid fa-chart-simple"></i>
                     </a>
+                    {% else %}
+                    <span class="p-2 text-slate-300 text-xs cursor-not-allowed" title="PDF disponible al cerrar el bolo">
+                        <i class="fa-solid fa-lock text-[11px]"></i>
+                    </span>
+                    {% endif %}
                     {% if evento.contrato_pdf %}
                     <a href="{{ evento.contrato_pdf.url }}" target="_blank" title="Ver Contrato Firmado" class="p-2 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50 transition-all text-xs">
                         <i class="fa-solid fa-file-signature"></i>

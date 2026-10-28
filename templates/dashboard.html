@@ -106,10 +106,12 @@
 
                         <!-- Acciones Rápidas -->
                         <div class="flex items-center gap-2 shrink-0">
+                            {% if evento.estado == 'finalizado' %}
                             <a href="{% url 'documentos:pdf_convocatoria' evento.id %}" target="_blank" title="Descargar Convocatoria PDF" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 text-xs font-medium flex items-center gap-1.5 transition-all">
                                 <i class="fa-regular fa-file-pdf text-rose-500"></i>
                                 <span class="hidden sm:inline">Convocatoria</span>
                             </a>
+                            {% endif %}
                             <a href="{% url 'eventos:detalle' evento.id %}" class="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-semibold transition-all">
                                 Gestionar
                             </a>

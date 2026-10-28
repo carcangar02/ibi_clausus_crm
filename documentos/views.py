@@ -1,4 +1,5 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib import messages
 from django.http import HttpResponse
 from django.contrib.admin.views.decorators import staff_member_required
 from eventos.models import Evento, Convocatoria
@@ -8,6 +9,10 @@ from .pdf_generator import generar_pdf_convocatoria, generar_pdf_memoria_evento
 
 def descargar_pdf_convocatoria(request, evento_id):
     evento = get_object_or_404(Evento, id=evento_id)
+    if evento.estado != 'finalizado':
+        messages.error(request, "La convocatoria definitiva en PDF solo puede descargarse una vez cerrado el bolo.")
+        return redirect('eventos:detalle', evento_id=evento.id)
+
     pdf_buffer = generar_pdf_convocatoria(evento)
     
     filename = f"Convocatoria_{evento.fecha.strftime('%Y%m%d')}_{evento.id}.pdf"
