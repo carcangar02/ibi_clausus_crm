@@ -48,6 +48,7 @@ class TesoreriaModelAndViewsTests(TestCase):
         self.assertEqual(response.context['total_cobrado'], Decimal('1200.00'))
         self.assertEqual(response.context['total_pendiente_cobro'], Decimal('400.00'))
         self.assertEqual(response.context['total_gastos_material'], Decimal('85.50'))
+        self.assertEqual(response.context['saldo_real_caja'], Decimal('1114.50'))
 
     def test_crear_gasto_con_pdf(self):
         url = reverse('tesoreria:crear_gasto')

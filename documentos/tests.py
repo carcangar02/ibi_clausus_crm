@@ -92,3 +92,5 @@ class DocumentosViewsTests(TestCase):
         response = self.client.get(url, {'seccion': 'dietas'})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Elena Giménez")
+        self.assertContains(response, "70,00 €")
+        self.assertContains(response, "10,00 € km")

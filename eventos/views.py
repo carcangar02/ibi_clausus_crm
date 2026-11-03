@@ -317,9 +317,16 @@ def agregar_transporte(request, evento_id):
 @require_POST
 def finalizar_evento(request, evento_id):
     evento = get_object_or_404(Evento, id=evento_id)
+    horas_extras_str = request.POST.get('horas_extras')
     tiempo_real_str = request.POST.get('tiempo_real_horas')
 
-    if tiempo_real_str and tiempo_real_str.strip():
+    if horas_extras_str is not None and horas_extras_str.strip():
+        horas_extras = limpiar_decimal(horas_extras_str, '0.00')
+        if horas_extras < Decimal('0.00'):
+            horas_extras = Decimal('0.00')
+        evento.tiempo_extra_horas = horas_extras
+        evento.tiempo_real_horas = evento.tiempo_estimado_horas + horas_extras
+    elif tiempo_real_str and tiempo_real_str.strip():
         tiempo_real = limpiar_decimal(tiempo_real_str, str(evento.tiempo_estimado_horas))
         evento.tiempo_real_horas = tiempo_real
         if tiempo_real > evento.tiempo_estimado_horas:
@@ -349,6 +356,7 @@ def finalizar_evento(request, evento_id):
             cobrado=False
         )
 
-    extra_msg = f" con {evento.tiempo_extra_horas} h extras" if evento.tiempo_extra_horas > 0 else ""
-    messages.success(request, f"¡Bolo '{evento.nombre}' FINALIZADO! Duración: {evento.tiempo_real_horas} h{extra_msg}. Asistencias y dietas desbloqueadas.")
+    extra_coste = (evento.tiempo_extra_horas * evento.precio_por_tiempo_extra).quantize(Decimal('0.01'))
+    extra_msg = f" con {evento.tiempo_extra_horas} h extras (+{extra_coste} €)" if evento.tiempo_extra_horas > 0 else ""
+    messages.success(request, f"¡Bolo '{evento.nombre}' FINALIZADO! Duración: {evento.tiempo_real_horas} h{extra_msg}. Total a cobrar: {evento.total_a_cobrar_cliente} €. Asistencias y dietas desbloqueadas.")
     return redirect('eventos:detalle', evento_id=evento.id)

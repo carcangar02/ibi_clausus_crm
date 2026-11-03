@@ -143,6 +143,15 @@ class Convocatoria(models.Model):
         unique_together = ('evento', 'musico')
         ordering = ['instrumento_asignado__familia', 'instrumento_asignado__nombre', 'musico__apellidos']
 
+    @property
+    def importe_transporte(self):
+        transporte = self.evento.transportes.filter(conductor=self.musico).first()
+        return transporte.importe_total if transporte else Decimal('0.00')
+
+    @property
+    def total_liquidado(self):
+        return self.dieta_asignada + self.importe_transporte
+
     def __str__(self):
         return f"{self.musico.nombre_completo} ({self.instrumento_asignado.nombre}) — {self.evento.nombre}"
 

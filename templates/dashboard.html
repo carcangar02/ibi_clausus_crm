@@ -9,17 +9,17 @@
 
     <!-- Tarjetas de Métricas Principales (KPIs) -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <!-- 1. Superávit Acumulado -->
+        <!-- 1. Saldo Real en Cuenta -->
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Superávit Fondo Social</p>
-                <h3 class="text-2xl font-bold mt-1 {% if superavit_acumulado >= 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">
-                    {{ superavit_acumulado|floatformat:2 }} €
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Saldo Real en Cuenta</p>
+                <h3 class="text-2xl font-bold mt-1 {% if saldo_real_caja >= 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">
+                    {{ saldo_real_caja|floatformat:2 }} €
                 </h3>
-                <span class="inline-block mt-2 text-[11px] font-medium text-slate-400">Balance neto de actuaciones</span>
+                <span class="inline-block mt-2 text-[11px] font-medium text-slate-400">Balance real de tesorería</span>
             </div>
             <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
-                <i class="fa-solid fa-scale-balanced"></i>
+                <i class="fa-solid fa-vault"></i>
             </div>
         </div>
 

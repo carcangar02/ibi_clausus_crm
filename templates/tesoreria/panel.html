@@ -15,7 +15,22 @@
 <div class="space-y-8">
 
     <!-- Resumen de Tesorería -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- 1. Saldo Real en Cuenta -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Saldo Real en Cuenta</span>
+                <h3 class="text-2xl font-bold mt-1 {% if saldo_real_caja >= 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">
+                    {{ saldo_real_caja|floatformat:2 }} €
+                </h3>
+                <span class="text-[11px] text-slate-400">Balance real disponible</span>
+            </div>
+            <div class="w-12 h-12 rounded-xl {% if saldo_real_caja >= 0 %}bg-emerald-50 text-emerald-600{% else %}bg-rose-50 text-rose-600{% endif %} flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-vault"></i>
+            </div>
+        </div>
+
+        <!-- 2. Ingresado en Cuenta -->
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Ingresado en Cuenta</span>
@@ -23,29 +38,31 @@
                 <span class="text-[11px] text-slate-400">Total cobrado de clientes</span>
             </div>
             <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
-                <i class="fa-solid fa-vault"></i>
+                <i class="fa-solid fa-file-invoice-dollar"></i>
             </div>
         </div>
 
+        <!-- 3. Salidas Efectivas (Músicos + Material) -->
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pendiente de Clientes</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Salidas Efectivas</span>
+                <h3 class="text-2xl font-bold mt-1 text-rose-600">-{{ total_salidas_reales|floatformat:2 }} €</h3>
+                <span class="text-[11px] text-slate-400 font-medium">{{ total_pagado_musicos|floatformat:2 }} € mús + {{ total_gastos_material|floatformat:2 }} € compras</span>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-hand-holding-dollar"></i>
+            </div>
+        </div>
+
+        <!-- 4. Pendiente de Clientes -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pendiente Clientes</span>
                 <h3 class="text-2xl font-bold mt-1 text-amber-600">{{ total_pendiente_cobro|floatformat:2 }} €</h3>
                 <span class="text-[11px] text-slate-400">Ayuntamientos / Fiestas</span>
             </div>
             <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
                 <i class="fa-solid fa-clock-rotate-left"></i>
-            </div>
-        </div>
-
-        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-            <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Gastos de Material</span>
-                <h3 class="text-2xl font-bold mt-1 text-slate-900">{{ total_gastos_material|floatformat:2 }} €</h3>
-                <span class="text-[11px] text-slate-400">Instrumental, cañas, parches...</span>
-            </div>
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl shrink-0">
-                <i class="fa-solid fa-screwdriver-wrench"></i>
             </div>
         </div>
     </div>

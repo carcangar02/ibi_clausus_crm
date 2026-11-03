@@ -12,16 +12,27 @@ def panel_tesoreria(request):
     cobros = CobroCliente.objects.select_related('evento__cliente').order_by('-evento__fecha')
     gastos = GastoMaterial.objects.select_related('evento').order_by('-fecha')
 
+    from eventos.models import Convocatoria, Transporte
     total_cobrado = sum(c.importe for c in cobros if c.cobrado)
     total_pendiente_cobro = sum(c.importe for c in cobros if not c.cobrado)
+
+    total_dietas_pagadas = sum(c.dieta_asignada for c in Convocatoria.objects.filter(pagado=True))
+    total_transporte_pagado = sum(t.importe_total for t in Transporte.objects.filter(pagado=True))
+    total_pagado_musicos = total_dietas_pagadas + total_transporte_pagado
+
     total_gastos_material = sum(g.importe for g in gastos)
+    total_salidas_reales = total_pagado_musicos + total_gastos_material
+    saldo_real_caja = total_cobrado - total_salidas_reales
 
     context = {
         'cobros': cobros,
         'gastos': gastos,
         'total_cobrado': total_cobrado,
         'total_pendiente_cobro': total_pendiente_cobro,
+        'total_pagado_musicos': total_pagado_musicos,
         'total_gastos_material': total_gastos_material,
+        'total_salidas_reales': total_salidas_reales,
+        'saldo_real_caja': saldo_real_caja,
     }
     return render(request, 'tesoreria/panel.html', context)
 

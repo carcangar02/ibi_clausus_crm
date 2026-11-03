@@ -267,3 +267,45 @@ class EventosViewsAndWorkflowTests(TestCase):
         url_eliminar = reverse('eventos:eliminar_convocatoria', args=[conv.id])
         self.client.post(url_eliminar)
         self.assertFalse(Convocatoria.objects.filter(id=conv.id).exists())
+
+    def test_finalizar_evento_con_horas_extras_directas(self):
+        evento_extra = Evento.objects.create(
+            nombre="Procesión Magna",
+            cliente=self.cliente,
+            fecha=date.today(),
+            hora_inicio="19:00",
+            tiempo_estimado_horas=Decimal('2.00'),
+            precio_base_servicio=Decimal('1300.00'),
+            precio_por_tiempo_extra=Decimal('100.00'),
+            dieta_media=Decimal('50.00'),
+            estado="planificado"
+        )
+        url_finalizar = reverse('eventos:finalizar', args=[evento_extra.id])
+        data = {'horas_extras': '2.00'}
+        response = self.client.post(url_finalizar, data)
+        self.assertRedirects(response, reverse('eventos:detalle', args=[evento_extra.id]))
+
+        evento_extra.refresh_from_db()
+        self.assertEqual(evento_extra.estado, 'finalizado')
+        self.assertEqual(evento_extra.tiempo_extra_horas, Decimal('2.00'))
+        self.assertEqual(evento_extra.tiempo_real_horas, Decimal('4.00'))
+        self.assertEqual(evento_extra.total_a_cobrar_cliente, Decimal('1500.00'))
+
+        cobro = evento_extra.cobros.first()
+        self.assertEqual(cobro.importe, Decimal('1500.00'))
+
+    def test_convocatoria_total_liquidado_con_transporte(self):
+        conv = Convocatoria.objects.create(
+            evento=self.evento,
+            musico=self.musico1,
+            instrumento_asignado=self.inst_trompeta,
+            dieta_asignada=Decimal('65.00')
+        )
+        Transporte.objects.create(
+            evento=self.evento,
+            conductor=self.musico1,
+            kilometros=Decimal('80.00'),
+            precio_km=Decimal('0.25')  # 20.00 €
+        )
+        self.assertEqual(conv.importe_transporte, Decimal('20.00'))
+        self.assertEqual(conv.total_liquidado, Decimal('85.00'))
