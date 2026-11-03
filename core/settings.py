@@ -15,7 +15,10 @@ DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '*').split(',') if host.strip()]
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in os.getenv('CSRF_TRUSTED_ORIGINS', 'http://localhost,http://127.0.0.1,http://100.126.13.30').split(',')
+    for origin in os.getenv(
+        'CSRF_TRUSTED_ORIGINS',
+        'http://localhost,http://127.0.0.1,http://localhost:8934,http://127.0.0.1:8934,http://100.126.13.30,http://100.126.13.30:8934,http://dummy:8934'
+    ).split(',')
     if origin.strip()
 ]
 
