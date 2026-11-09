@@ -64,10 +64,10 @@ class Evento(models.Model):
                 self.tiempo_extra_horas = Decimal('0.00')
 
     def calcular_dieta_musico(self, musico, instrumento):
-        if instrumento.es_percusion:
-            return (self.dieta_media * Decimal('0.50')).quantize(Decimal('0.01'))
-        elif musico.es_superior:
+        if musico.es_superior:
             return (self.dieta_media * Decimal('1.30')).quantize(Decimal('0.01'))
+        elif instrumento.es_percusion:
+            return (self.dieta_media * Decimal('0.50')).quantize(Decimal('0.01'))
         else:
             return self.dieta_media.quantize(Decimal('0.01'))
 

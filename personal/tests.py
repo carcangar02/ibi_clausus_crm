@@ -224,3 +224,91 @@ class PersonalViewsTests(TestCase):
         self.assertRedirects(response, reverse('personal:lista'))
 
         self.assertFalse(Musico.objects.filter(id=musico_nuevo.id).exists())
+
+
+class ImportarWhatsAppTests(TestCase):
+    def setUp(self):
+        self.inst_flauta = Instrumento.objects.create(nombre="Flauta", familia="maderas", dieta_sugerida=Decimal('50.00'))
+        self.inst_caja = Instrumento.objects.create(nombre="Caja", familia="percusion", dieta_sugerida=Decimal('40.00'))
+
+    def test_parsear_cluster_whatsapp_multiples_formatos(self):
+        from personal.views import parsear_cluster_whatsapp
+
+        cluster = """
+        +34 611 11 11 11, +34 622 22 22 22, +34 633 33 33 33
+        Carlos Carcan
+        +34 644 44 44 44
+        ~carlos
+        Admin. del grupo
+        Marta Saxo: +34 655 55 55 55
+        +34 666 66 66 66 - Pedro Percusión
+        677 77 77 77 (David Bombo)
+        688888888
+        """
+        contactos = parsear_cluster_whatsapp(cluster)
+        telefonos = [c['telefono'] for c in contactos]
+
+        self.assertIn('+34611111111', telefonos)
+        self.assertIn('+34622222222', telefonos)
+        self.assertIn('+34633333333', telefonos)
+        self.assertIn('+34644444444', telefonos)
+        self.assertIn('+34655555555', telefonos)
+        self.assertIn('+34666666666', telefonos)
+        self.assertIn('677777777', telefonos)
+        self.assertIn('688888888', telefonos)
+
+        # Verificar nombres extraídos
+        c_carlos = next(c for c in contactos if c['telefono'] == '+34644444444')
+        self.assertEqual(c_carlos['nombre'], 'Carlos Carcan')
+
+        c_marta = next(c for c in contactos if c['telefono'] == '+34655555555')
+        self.assertEqual(c_marta['nombre'], 'Marta Saxo')
+
+    def test_vista_importar_whatsapp_creacion_exitosa(self):
+        url = reverse('personal:importar_whatsapp')
+        cluster = """
+        Carlos Cantos: +34 611 22 33 44
+        +34 655 66 77 88
+        """
+        response = self.client.post(url, {'cluster_whatsapp': cluster})
+        self.assertRedirects(response, reverse('personal:lista'))
+
+        # Se debe haber creado el instrumento "Sin Asignar" automáticamente
+        inst_sin_asignar = Instrumento.objects.get(nombre="Sin Asignar")
+        self.assertEqual(inst_sin_asignar.familia, "otro")
+
+        # Musico 1: con nombre
+        m1 = Musico.objects.get(telefono='+34611223344')
+        self.assertEqual(m1.nombre, 'Carlos')
+        self.assertEqual(m1.apellidos, 'Cantos')
+        self.assertFalse(m1.es_superior)
+        self.assertEqual(m1.instrumento_principal, inst_sin_asignar)
+
+        # Musico 2: solo telefono
+        m2 = Musico.objects.get(telefono='+34655667788')
+        self.assertEqual(m2.nombre, 'Músico')
+        self.assertEqual(m2.apellidos, '+34655667788')
+        self.assertFalse(m2.es_superior)
+        self.assertEqual(m2.instrumento_principal, inst_sin_asignar)
+
+    def test_vista_importar_whatsapp_omite_duplicados(self):
+        # Músico previo existente
+        Musico.objects.create(
+            nombre="Existente",
+            apellidos="Previamente",
+            telefono="611 22 33 44",
+            instrumento_principal=self.inst_flauta
+        )
+
+        url = reverse('personal:importar_whatsapp')
+        # Metemos el mismo numero con formato internacional +34 y uno nuevo
+        cluster = """
+        +34 611 22 33 44
+        699 00 11 22
+        """
+        response = self.client.post(url, {'cluster_whatsapp': cluster})
+        self.assertRedirects(response, reverse('personal:lista'))
+
+        # Solo debe haber 2 músicos en total (1 previo + 1 nuevo)
+        self.assertEqual(Musico.objects.count(), 2)
+        self.assertTrue(Musico.objects.filter(telefono='699001122').exists())

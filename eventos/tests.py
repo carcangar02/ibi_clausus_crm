@@ -66,6 +66,10 @@ class EventosModelTests(TestCase):
         dieta_sup = self.evento.calcular_dieta_musico(self.musico_superior, self.inst_tuba)
         self.assertEqual(dieta_sup, Decimal('78.00'))
 
+        # Caso especial: Músico superior tocando percusión cobra como superior (130%) sin excepción
+        dieta_sup_percu = self.evento.calcular_dieta_musico(self.musico_superior, self.inst_bombo)
+        self.assertEqual(dieta_sup_percu, Decimal('78.00'))
+
         # Estándar: 100% de 60 = 60.00
         dieta_est = self.evento.calcular_dieta_musico(self.musico_estandar, self.inst_saxo)
         self.assertEqual(dieta_est, Decimal('60.00'))

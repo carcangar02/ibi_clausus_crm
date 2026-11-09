@@ -1,9 +1,137 @@
+import re
+from decimal import Decimal
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from datetime import date
 from .models import Musico, Instrumento
 from eventos.models import Convocatoria, Transporte
+
+
+def parsear_cluster_whatsapp(texto_raw):
+    phone_pattern = re.compile(r'(\+?\d[\d\s\-\.\(\)]{7,}\d)')
+    meta_keywords = ['admin. del grupo', 'administrador', 'admin', 'tú', 'tu', 'creó el grupo', 'añadió a', 'cambió el icono', 'mensajes temporales']
+
+    lineas = [l.strip() for l in texto_raw.splitlines() if l.strip()]
+    lineas_limpias = []
+    for l in lineas:
+        l_lower = l.lower()
+        if any(kw in l_lower for kw in meta_keywords) and not phone_pattern.search(l):
+            continue
+        if l.startswith('~') and not phone_pattern.search(l):
+            continue
+        lineas_limpias.append(l)
+
+    # Expandir líneas con comas si contienen múltiples números
+    lineas_finales = []
+    for l in lineas_limpias:
+        if ',' in l and len(phone_pattern.findall(l)) > 1:
+            lineas_finales.extend([t.strip() for t in l.split(',') if t.strip()])
+        else:
+            lineas_finales.append(l)
+
+    contactos = []
+    i = 0
+    while i < len(lineas_finales):
+        linea = lineas_finales[i]
+        match = phone_pattern.search(linea)
+        if match:
+            raw_phone = match.group(1).strip()
+            tel_limpio = re.sub(r'[^\d+]', '', raw_phone)
+            rem = linea.replace(raw_phone, '').strip(' :-\t()[]~')
+
+            nombre_encontrado = ''
+            if rem and not any(kw in rem.lower() for kw in meta_keywords):
+                nombre_encontrado = rem
+            elif i > 0:
+                prev = lineas_finales[i-1]
+                if not phone_pattern.search(prev) and not any(kw in prev.lower() for kw in meta_keywords):
+                    nombre_encontrado = prev.strip(' :-\t()[]~')
+
+            contactos.append({'nombre': nombre_encontrado, 'telefono': tel_limpio})
+        i += 1
+
+    return contactos
+
+
+def importar_whatsapp(request):
+    if request.method == 'POST':
+        cluster = request.POST.get('cluster_whatsapp', '').strip()
+        instrumento_id = request.POST.get('instrumento_id')
+
+        if not cluster:
+            messages.error(request, "El bloque de texto de WhatsApp no puede estar vacío.")
+            return redirect('personal:importar_whatsapp')
+
+        if instrumento_id:
+            instrumento_defecto = get_object_or_404(Instrumento, id=instrumento_id)
+        else:
+            instrumento_defecto, _ = Instrumento.objects.get_or_create(
+                nombre="Sin Asignar",
+                defaults={'familia': 'otro', 'dieta_sugerida': Decimal('50.00')}
+            )
+
+        contactos = parsear_cluster_whatsapp(cluster)
+        if not contactos:
+            messages.error(request, "No se detectó ningún número de teléfono válido en el texto introducido.")
+            return redirect('personal:importar_whatsapp')
+
+        # Obtener teléfonos existentes (comparando últimos 9 dígitos)
+        existentes = set()
+        for m in Musico.objects.exclude(telefono=''):
+            digitos = re.sub(r'\D', '', m.telefono)
+            if len(digitos) >= 9:
+                existentes.add(digitos[-9:])
+
+        importados = 0
+        omitidos = 0
+        vistos_en_lote = set()
+
+        for c in contactos:
+            tel = c['telefono']
+            digitos_tel = re.sub(r'\D', '', tel)
+            clave_comp = digitos_tel[-9:] if len(digitos_tel) >= 9 else digitos_tel
+
+            if clave_comp in existentes or clave_comp in vistos_en_lote:
+                omitidos += 1
+                continue
+
+            vistos_en_lote.add(clave_comp)
+
+            # Nombre y apellidos
+            nombre_raw = c['nombre'].strip()
+            if nombre_raw:
+                partes = nombre_raw.split()
+                nombre = partes[0]
+                apellidos = " ".join(partes[1:]) if len(partes) > 1 else ""
+            else:
+                nombre = "Músico"
+                apellidos = tel
+
+            Musico.objects.create(
+                nombre=nombre,
+                apellidos=apellidos,
+                telefono=tel,
+                instrumento_principal=instrumento_defecto,
+                es_superior=False,
+                rendimiento=5,
+                activo=True,
+                notas="Importado en lote desde WhatsApp"
+            )
+            importados += 1
+
+        if importados > 0:
+            msg = f"Se han importado con éxito {importados} músico(s) a la plantilla."
+            if omitidos > 0:
+                msg += f" ({omitidos} omitido(s) por teléfono ya existente o duplicado)."
+            messages.success(request, msg)
+        else:
+            messages.warning(request, f"No se importó ningún músico nuevo: todos los números ({omitidos}) ya estaban registrados.")
+
+        return redirect('personal:lista')
+
+    instrumentos = Instrumento.objects.all()
+    return render(request, 'personal/importar_whatsapp.html', {'instrumentos': instrumentos})
 
 
 def lista_musicos(request):
