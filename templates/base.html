@@ -95,16 +95,25 @@
 
         <!-- Footer Usuario -->
         <div class="p-4 border-t border-slate-800/80 bg-slate-950/60">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-sm text-brand-400">
-                    DIR
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-sm text-brand-400 shrink-0">
+                        DIR
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-medium text-white truncate">{{ request.user.username|default:"Dirección" }}</p>
+                        <p class="text-[11px] text-emerald-400 truncate flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Sesión activa
+                        </p>
+                    </div>
                 </div>
-                <div class="flex-1 min-w-0">
-                    <p class="text-xs font-medium text-white truncate">Dirección de Banda</p>
-                    <p class="text-[11px] text-emerald-400 truncate flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Sesión activa
-                    </p>
-                </div>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" title="Cerrar sesión"
+                            class="p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-slate-800 transition-colors">
+                        <i class="fa-solid fa-right-from-bracket text-sm"></i>
+                    </button>
+                </form>
             </div>
         </div>
     </aside>

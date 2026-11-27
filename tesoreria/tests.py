@@ -12,6 +12,8 @@ from tesoreria.models import CobroCliente, GastoMaterial
 @override_settings(MEDIA_ROOT=tempfile.gettempdir())
 class TesoreriaModelAndViewsTests(TestCase):
     def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.create_user(username="director_tes", password="secret", is_staff=True))
         self.cliente = Cliente.objects.create(nombre="Mayordomía de San Blas", tipo="asociacion")
         self.evento = Evento.objects.create(
             nombre="Concierto Festero",

@@ -20,6 +20,7 @@ ibi_clausus_crm/
 ```
 
 ### Funcionalidades Clave
+* **Seguridad y Control de Acceso**: Middleware global (`StaffLoginRequiredMiddleware`) que restringe todas las rutas y archivos `/media/` exclusivamente a usuarios autenticados con permisos de dirección (`is_staff`), con protección CSRF y cookies de sesión `HttpOnly`.
 * **Gestión de Convocatorias**: Altas/bajas ágiles de músicos y validación de asistencia real tras cada actuación.
 * **Dietas y Kilometraje**: Cálculo diferenciado por rol/sección y abono de kilometraje editable para vehículos particulares.
 * **Archivo Documental y PDFs**: Generación de **Convocatoria Final** y **Memoria de Tesorería**, además de custodia de contratos, justificantes y facturas.

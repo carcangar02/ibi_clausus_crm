@@ -9,6 +9,8 @@ from tesoreria.models import CobroCliente
 
 class ClienteModelAndViewsTests(TestCase):
     def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.create_user(username="director_cli", password="secret", is_staff=True))
         self.cliente1 = Cliente.objects.create(
             nombre="Ayuntamiento de Alicante",
             tipo="ayuntamiento",

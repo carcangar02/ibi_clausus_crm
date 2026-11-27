@@ -1,6 +1,7 @@
 import tempfile
 from decimal import Decimal
 from datetime import date, timedelta
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -13,6 +14,10 @@ from tesoreria.models import CobroCliente, GastoMaterial
 @override_settings(MEDIA_ROOT=tempfile.gettempdir())
 class CoreDashboardTests(TestCase):
     def setUp(self):
+        User = get_user_model()
+        self.staff_user = User.objects.create_user(username="director", password="secret", is_staff=True)
+        self.client.force_login(self.staff_user)
+
         self.cliente = Cliente.objects.create(nombre="Asociación Cultural Santa Cecilia", tipo="asociacion")
         self.inst = Instrumento.objects.create(nombre="Bombardino", familia="metales")
 
@@ -67,6 +72,8 @@ class CoreDashboardTests(TestCase):
 @override_settings(MEDIA_ROOT=tempfile.gettempdir())
 class EndToEndCicloBoloTests(TestCase):
     def test_flujo_integral_vida_de_un_bolo(self):
+        User = get_user_model()
+        self.client.force_login(User.objects.create_user(username="director_e2e", password="secret", is_staff=True))
         # 1. Crear cliente
         cliente = Cliente.objects.create(nombre="Comisión Fiestas Patronales", tipo="asociacion")
 
@@ -181,3 +188,27 @@ class EndToEndCicloBoloTests(TestCase):
         # Gasto total del bolo = Dietas asistentes (60 + 78 = 138) + Transporte (15) = 153.00
         # Superávit neto = 1700 - 153 = 1547.00 €
         self.assertEqual(evento.superavit_neto, Decimal('1547.00'))
+
+
+class SecurityAccessTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.normal_user = User.objects.create_user(username="musico", password="secret", is_staff=False)
+        self.staff_user = User.objects.create_user(username="director", password="secret", is_staff=True)
+
+    def test_anonymous_redirected_to_login(self):
+        for url in ('/', '/tesoreria/', '/media/contrato.pdf'):
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 302)
+            self.assertTrue(resp['Location'].startswith('/login/'))
+
+    def test_non_staff_forbidden(self):
+        self.client.force_login(self.normal_user)
+        resp = self.client.get('/')
+        self.assertEqual(resp.status_code, 403)
+
+    def test_staff_allowed_after_login(self):
+        logged_in = self.client.login(username="director", password="secret")
+        self.assertTrue(logged_in)
+        resp = self.client.get('/')
+        self.assertEqual(resp.status_code, 200)

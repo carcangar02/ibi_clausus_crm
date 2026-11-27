@@ -13,6 +13,8 @@ from tesoreria.models import GastoMaterial, CobroCliente
 @override_settings(MEDIA_ROOT=tempfile.gettempdir())
 class DocumentosViewsTests(TestCase):
     def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.create_user(username="director_doc", password="secret", is_staff=True))
         self.cliente = Cliente.objects.create(nombre="Ayuntamiento de Castalla", tipo="ayuntamiento")
         self.inst = Instrumento.objects.create(nombre="Trombón", familia="metales")
         self.musico = Musico.objects.create(nombre="Elena", apellidos="Giménez", instrumento_principal=self.inst)

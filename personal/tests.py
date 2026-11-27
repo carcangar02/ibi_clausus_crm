@@ -66,6 +66,8 @@ class PersonalModelTests(TestCase):
 @override_settings(MEDIA_ROOT=tempfile.gettempdir())
 class PersonalViewsTests(TestCase):
     def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.create_user(username="director_per", password="secret", is_staff=True))
         self.inst_madera = Instrumento.objects.create(nombre="Clarinete", familia="maderas")
         self.inst_metal = Instrumento.objects.create(nombre="Trompeta", familia="metales")
 
@@ -228,6 +230,8 @@ class PersonalViewsTests(TestCase):
 
 class ImportarWhatsAppTests(TestCase):
     def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.create_user(username="director_wa", password="secret", is_staff=True))
         self.inst_flauta = Instrumento.objects.create(nombre="Flauta", familia="maderas", dieta_sugerida=Decimal('50.00'))
         self.inst_caja = Instrumento.objects.create(nombre="Caja", familia="percusion", dieta_sugerida=Decimal('40.00'))
 

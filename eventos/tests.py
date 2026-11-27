@@ -115,6 +115,8 @@ class EventosModelTests(TestCase):
 
 class EventosViewsAndWorkflowTests(TestCase):
     def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.create_user(username="director_ev", password="secret", is_staff=True))
         self.cliente = Cliente.objects.create(nombre="Ayuntamiento de Biar", tipo="ayuntamiento")
         self.inst_trompeta = Instrumento.objects.create(nombre="Trompeta", familia="metales")
         self.inst_platos = Instrumento.objects.create(nombre="Platos", familia="percusion")
